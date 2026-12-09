@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   Bot,
   Dices,
   GraduationCap,
+  Lock,
   Play,
   Swords,
   User,
@@ -19,6 +20,7 @@ import { axialToPixel, hexPolygonPoints } from '../game/hexMath';
 import { FACTION_TEMPLATES, TERRAIN_CONFIG } from '../game/unitConfig';
 import { generateRandomBattlefield } from '../game/mapGenerator';
 import { ShareQRCode } from './QRCode';
+import { QuizReferenceModal } from './QuizReferenceModal';
 import { CityGlyph, TerrainGlyph } from './TerrainGlyph';
 
 interface TitleScreenProps {
@@ -62,6 +64,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     });
   }, [preview.tiles]);
 
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
   const humanCount = playerSlots.filter((p) => p.controller === 'human').length;
 
   return (
@@ -338,6 +341,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <Play className="h-4 w-4 fill-current" />
                 Schlacht starten ({playerSlots.length} Reiche)
               </button>
+              <button
+                type="button"
+                onClick={() => setSolutionsOpen(true)}
+                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D4C5AA] bg-[#F4EDE0] px-5 py-2.5 text-sm font-bold text-[#4B3F31] transition-colors hover:bg-[#EAE0CC]"
+              >
+                <Lock className="h-4 w-4 text-[#8A611B]" />
+                Alle Fragen & Lösungen (Lehrkraft)
+              </button>
               <div className="mt-4 flex flex-col items-center gap-2">
                 <p className="text-xs font-bold text-[#7A6B56] uppercase">QR-Code zum Teilen</p>
                 <ShareQRCode size={200} />
@@ -346,6 +357,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
       </div>
+      <QuizReferenceModal open={solutionsOpen} onClose={() => setSolutionsOpen(false)} />
     </div>
   );
 };
