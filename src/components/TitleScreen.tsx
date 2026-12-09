@@ -19,6 +19,7 @@ import { FACTION_TEMPLATES, TERRAIN_CONFIG } from '../game/unitConfig';
 import { generateRandomBattlefield } from '../game/mapGenerator';
 import { ShareQRCode } from './QRCode';
 import { QuizReferenceModal } from './QuizReferenceModal';
+import { AI_DIFFICULTIES, AI_PROFILES } from '../game/aiEngine';
 import {
   BLANC,
   BLEU,
@@ -320,35 +321,37 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </button>
 
                         {toggleLabel === 'ai' && (
-                          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#D4C5AA] bg-[#FAF6EC] p-0.5 text-xs">
-                            <span className="font-bold text-[#6A5A45] uppercase">KI-Stufe:</span>
-                            {(['leicht', 'normal', 'schwer'] as const).map((diff) => {
-                              const active = slot.aiDifficulty === diff;
-                              const label =
-                                diff === 'leicht'
-                                  ? 'Leicht'
-                                  : diff === 'normal'
-                                    ? 'Normal'
-                                    : 'Schwer';
+                          <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[#D4C5AA] bg-[#FAF6EC] p-0.5 text-xs">
+                            <span className="px-1 font-bold text-[#6A5A45] uppercase">KI-Stufe:</span>
+                            {AI_DIFFICULTIES.map((diff) => {
+                              const active = (slot.aiDifficulty ?? 'normal') === diff;
                               return (
                                 <button
                                   key={diff}
                                   type="button"
                                   onClick={() => onChangeAIDifficulty(slot.id, diff)}
+                                  title={AI_PROFILES[diff].description}
                                   className={[
                                     'cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
                                     active
-                                      ? 'bg-[#1F3A7A] text-[#FFF8E8] shadow-xs'
+                                      ? diff === 'napoleon'
+                                        ? 'bg-[#B0262E] text-[#FFF8E8] shadow-xs'
+                                        : 'bg-[#1F3A7A] text-[#FFF8E8] shadow-xs'
                                       : 'text-[#5E503D] hover:text-[#2B231B]',
                                   ].join(' ')}
                                 >
-                                  {label}
+                                  {AI_PROFILES[diff].label}
                                 </button>
                               );
                             })}
                           </div>
                         )}
                       </div>
+                      {toggleLabel === 'ai' && (
+                        <p className="w-full text-[10.5px] leading-snug text-[#7A6B56]">
+                          {AI_PROFILES[slot.aiDifficulty ?? 'normal'].description}
+                        </p>
+                      )}
                     </div>
                   );
                 })}

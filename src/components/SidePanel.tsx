@@ -25,6 +25,7 @@ import { getEmpireBonuses } from '../game/combatEngine';
 import { FACTION_TEMPLATES } from '../game/unitConfig';
 import { HISTORY_QUESTIONS } from '../game/mapGenerator';
 import { TutorialCoach } from './TutorialCoach';
+import { getAIProfile } from '../game/aiEngine';
 
 interface SidePanelProps {
   mode: ScreenMode;
@@ -208,7 +209,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                       <p className="text-[10.5px] font-medium text-[#72634E]">
                         {f.eliminated
                           ? 'Besiegt'
-                          : `${f.controller === 'ai' ? 'KI' : 'Mensch'} · ${f.gold} Gold`}
+                          : `${f.controller === 'ai' ? `KI (${getAIProfile(f.aiDifficulty).label})` : 'Mensch'} · ${f.gold} Gold`}
                       </p>
                     </div>
                   </div>

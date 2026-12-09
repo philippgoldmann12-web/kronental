@@ -83,7 +83,7 @@ export interface Unit {
   specialAbilityCooldown: number; // 0 = ready, 3 = must wait 3 turns
 }
 
-export type AIDifficulty = 'leicht' | 'normal' | 'schwer';
+export type AIDifficulty = 'sehrLeicht' | 'leicht' | 'normal' | 'schwer' | 'napoleon';
 
 export interface PlayerSlotConfig {
   id: FactionId;

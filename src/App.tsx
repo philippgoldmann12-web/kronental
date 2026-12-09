@@ -53,7 +53,7 @@ import {
   executeSpecialAbility,
   decrementSpecialAbilityCooldowns,
 } from './game/combatEngine';
-import { chooseNextAIAction } from './game/aiEngine';
+import { chooseNextAIAction, getAIProfile } from './game/aiEngine';
 import {
   createTutorialBattlefield,
   createTutorialScoutUnit,
@@ -203,6 +203,7 @@ export default function App() {
           existing ?? {
             id: fid,
             controller: i === 0 ? 'human' : 'ai',
+            aiDifficulty: 'normal',
           }
         );
       }
@@ -215,7 +216,11 @@ export default function App() {
     setPlayerSlots((prev) =>
       prev.map((slot) =>
         slot.id === id
-          ? { ...slot, controller: slot.controller === 'human' ? 'ai' : 'human' }
+          ? {
+              ...slot,
+              controller: slot.controller === 'human' ? 'ai' : 'human',
+              aiDifficulty: slot.aiDifficulty ?? 'normal',
+            }
           : slot
       )
     );
@@ -244,7 +249,12 @@ export default function App() {
       soundEngine.playCapture();
       const generated = generateRandomBattlefield(slotsToUse, seedToUse, mapSize);
       const createdFactions = slotsToUse.map((s) =>
-        createFactionState(s.id, s.controller, 6, s.aiDifficulty)
+        createFactionState(
+          s.id,
+          s.controller,
+          s.controller === 'ai' ? Math.max(0, 6 + getAIProfile(s.aiDifficulty).startGoldBonus) : 6,
+          s.aiDifficulty
+        )
       );
 
       setScreen('battle');
@@ -1078,7 +1088,11 @@ export default function App() {
 
     const nextFaction = factions[nextIdx];
     const nextRound = wrapped ? round + 1 : round;
-    const income = getEmpireBonuses(tiles, nextFaction.id).goldPerTurn;
+    const baseIncome = getEmpireBonuses(tiles, nextFaction.id).goldPerTurn;
+    const income =
+      nextFaction.controller === 'ai'
+        ? Math.max(0, baseIncome + getAIProfile(nextFaction.aiDifficulty).incomeBonus)
+        : baseIncome;
 
     const updatedNextFaction: FactionState = {
       ...nextFaction,
@@ -1189,15 +1203,74 @@ export default function App() {
   ]);
 
   // Unified Hex Click Handler (Battle + Guided Tutorial)
+  /** Angriff auf eine feindliche oder neutrale Stadt in Reichweite (Mensch und KI). */
+  const executeCityAttack = useCallback(
+    (attackerId: string, q: number, r: number) => {
+      const attacker = units.find((u) => u.id === attackerId && u.hp > 0);
+      const key = hexKey(q, r);
+      const tile = tiles.get(key);
+      if (!attacker || attacker.owner === null || !tile?.city) return;
+      if (tile.city.owner === attacker.owner || attacker.hasAttacked) return;
+
+      const cityCfg = CITY_CONFIG[tile.city.kind];
+      const empire = getEmpireBonuses(tiles, attacker.owner);
+      const cityDamage = Math.max(1, UNIT_CONFIG[attacker.kind].baseAtk + empire.bonusAtk);
+
+      const nextTiles = new Map(tiles);
+      const newCityHp = Math.max(0, tile.city.hp - cityDamage);
+      const cityDefeated = newCityHp <= 0;
+      nextTiles.set(key, {
+        ...tile,
+        city: {
+          ...tile.city,
+          hp: newCityHp,
+          owner: cityDefeated ? attacker.owner : tile.city.owner,
+        },
+      });
+
+      if (cityDefeated) {
+        soundEngine.playCapture();
+        pushFX(q, r, 'Stadt eingenommen!', 'capture', `${cityCfg.shortBonus}`);
+      } else {
+        soundEngine.playAttack(true);
+        pushFX(q, r, `-${cityDamage} Stadt-LP`, 'damage', `${newCityHp}/${tile.city.maxHp}`);
+      }
+      setTiles(nextTiles);
+
+      // Gegenschlag der Stadt: kleine Städte 5, Hauptstädte 10 (ohne Verteidigung).
+      // Wer bereits auf der Stadt steht, bekommt keinen Gegenschlag.
+      const standingOn = attacker.q === q && attacker.r === r;
+      const cityCounterDamage = standingOn ? 0 : tile.city.kind === 'hauptstadt' ? 10 : 5;
+      const remainingHp = Math.max(0, attacker.hp - cityCounterDamage);
+      const nextUnits = units.map((u) =>
+        u.id === attacker.id ? { ...u, hp: remainingHp, hasMoved: true, hasAttacked: true } : u
+      );
+      setUnits(nextUnits);
+      if (cityCounterDamage > 0) {
+        pushFX(attacker.q, attacker.r, `-${cityCounterDamage} Stadt-Gegenangriff`, 'damage', `LP: ${remainingHp}/${attacker.maxHp}`);
+      }
+
+      if (cityDefeated) {
+        const factionName = FACTION_TEMPLATES[attacker.owner].shortName;
+        pushLog(`${factionName} erobert ${tile.city.name} (${cityCfg.shortBonus})!`, attacker.owner, round);
+        showToast(`${tile.city.name} erobert! Bonus: ${cityCfg.shortBonus}`);
+      }
+      setFactions(evaluateVictoryAndEliminations(nextTiles, nextUnits, factions));
+    },
+    [units, tiles, factions, round, pushFX, pushLog, showToast, evaluateVictoryAndEliminations]
+  );
+
+  /** KI lässt eine Einheit in diesem Zug bewusst stehen. */
+  const executeUnitWait = useCallback((unitId: string) => {
+    setUnits((prev) => prev.map((u) => (u.id === unitId ? { ...u, hasMoved: true, hasAttacked: true } : u)));
+  }, []);
+
   const handleHexClick = useCallback(
     (q: number, r: number) => {
       if (!isHumanTurnInteractive) return;
       const key = hexKey(q, r);
       const tile = tiles.get(key);
       const clickedUnit = units.find((u) => u.hp > 0 && u.q === q && u.r === r) ?? null;
-      let capturedCityName: string | null = null;
-      let capturedBonusText: string | null = null;
-      let newUnits = units;
 
       // Tutorial Guided Guardrails
       if (screen === 'tutorial' && activeTutorialStep) {
@@ -1305,136 +1378,22 @@ export default function App() {
         hexDistance({ q: selectedUnit.q, r: selectedUnit.r }, { q, r }) <= UNIT_CONFIG[selectedUnit.kind].range &&
         !selectedUnit.hasAttacked
       ) {
-        const cityCfg = CITY_CONFIG[tile.city.kind];
-        const empire = getEmpireBonuses(tiles, selectedUnit.owner);
-        const cityDamage = Math.max(1, UNIT_CONFIG[selectedUnit.kind].baseAtk + empire.bonusAtk);
-
-        const nextTiles = new Map(tiles);
-        const newCityHp = Math.max(0, tile.city.hp - cityDamage);
-        const cityDefeated = newCityHp <= 0;
-
-        const updatedTile: MapTile = {
-          ...tile,
-          city: {
-            ...tile.city,
-            hp: newCityHp,
-            owner: cityDefeated ? selectedUnit.owner : tile.city.owner,
-          },
-        };
-        nextTiles.set(key, updatedTile);
-
-        if (cityDefeated) {
-          capturedCityName = tile.city.name;
-          capturedBonusText = cityCfg.shortBonus;
-          pushFX(q, r, 'Stadt eingenommen!', 'capture', `${cityCfg.shortBonus}`);
-        } else {
-          pushFX(q, r, `-${cityDamage} Stadt-LP`, 'damage', `${newCityHp}/${tile.city.maxHp}`);
-        }
-
-        setTiles(nextTiles);
-
-        // City counter-attack: small cities deal 5, capitals deal 10 (ignoring defense)
-        const cityCounterDamage = tile.city.kind === 'hauptstadt' ? 10 : 5;
-        const counterAttackerQ = selectedUnit.q;
-        const counterAttackerR = selectedUnit.r;
-        const counterAttackerIdx = units.findIndex((u) => u.id === selectedUnit.id);
-        if (counterAttackerIdx >= 0) {
-          newUnits = [...units];
-          newUnits[counterAttackerIdx] = {
-            ...newUnits[counterAttackerIdx],
-            hp: Math.max(0, newUnits[counterAttackerIdx].hp - cityCounterDamage),
-            hasMoved: true,
-            hasAttacked: true,
-          };
-          setUnits(newUnits);
-          pushFX(counterAttackerQ, counterAttackerR, `-${cityCounterDamage} Stadt-Gegenangriff`, 'damage', `LP: ${Math.max(0, units.find((u) => u.id === selectedUnit.id)!.hp - cityCounterDamage)}/${units.find((u) => u.id === selectedUnit.id)!.maxHp}`);
-        }
-
-        if (cityDefeated) {
-          const factionName =
-            selectedUnit.owner !== null
-              ? FACTION_TEMPLATES[selectedUnit.owner].shortName
-              : 'Neutral';
-          pushLog(
-            `${factionName} erobert ${capturedCityName} (${capturedBonusText})!`,
-            selectedUnit.owner,
-            round
-          );
-          showToast(`${capturedCityName} erobert! Bonus: ${capturedBonusText}`);
-
-          const nextFactions = evaluateVictoryAndEliminations(nextTiles, units, factions);
-          setFactions(nextFactions);
-        }
-
+        executeCityAttack(selectedUnit.id, q, r);
         return;
       }
 
-      // 1c. Attack city you're standing on - deal damage again
+      // 1c. Stadt angreifen, auf der die ausgewählte Einheit steht (erneut auf die Einheit tippen)
       if (
         selectedUnit &&
-        !clickedUnit &&
+        clickedUnit?.id === selectedUnit.id &&
         tile?.city &&
         tile.city.owner !== selectedUnit.owner &&
         selectedUnit.owner !== null &&
-        selectedUnit.q === q &&
-        selectedUnit.r === r &&
         !selectedUnit.hasAttacked
       ) {
-        const cityCfg = CITY_CONFIG[tile.city.kind];
-        const empire = getEmpireBonuses(tiles, selectedUnit.owner);
-        const cityDamage = Math.max(1, UNIT_CONFIG[selectedUnit.kind].baseAtk + empire.bonusAtk);
-
-        const nextTiles = new Map(tiles);
-        const newCityHp = Math.max(0, tile.city.hp - cityDamage);
-        const cityDefeated = newCityHp <= 0;
-
-        const updatedTile: MapTile = {
-          ...tile,
-          city: {
-            ...tile.city,
-            hp: newCityHp,
-            owner: cityDefeated ? selectedUnit.owner : tile.city.owner,
-          },
-        };
-        nextTiles.set(key, updatedTile);
-
-        if (cityDefeated) {
-          pushFX(q, r, 'Stadt eingenommen!', 'capture', `${cityCfg.shortBonus}`);
-        } else {
-          pushFX(q, r, `-${cityDamage} Stadt-LP`, 'damage', `${newCityHp}/${tile.city.maxHp}`);
-        }
-
-        setTiles(nextTiles);
-        setUnits((prev) =>
-          prev.map((u) =>
-            u.id === selectedUnit.id
-              ? { ...u, hasMoved: true, hasAttacked: true }
-              : u
-          )
-        );
-
-        if (cityDefeated) {
-          const cityName = tile.city.name;
-          const bonusText = cityCfg.shortBonus;
-          const factionName =
-            selectedUnit.owner !== null
-              ? FACTION_TEMPLATES[selectedUnit.owner].shortName
-              : 'Neutral';
-          pushLog(
-            `${factionName} erobert ${cityName} (${bonusText})!`,
-            selectedUnit.owner,
-            round
-          );
-          showToast(`${cityName} erobert! Bonus: ${bonusText}`);
-
-          const nextFactions = evaluateVictoryAndEliminations(nextTiles, units, factions);
-          setFactions(nextFactions);
-        }
-
+        executeCityAttack(selectedUnit.id, q, r);
         return;
       }
-
-      // 2. Move selected unit to a reachable hex (blocked if slowed)
 
       // 2. Move selected unit to a reachable hex (blocked if slowed)
       if (
@@ -1488,6 +1447,7 @@ export default function App() {
       attackableTargetIds,
       executeMoveUnit,
       executeAttack,
+      executeCityAttack,
       activeFaction.id,
     ]
   );
@@ -1507,8 +1467,12 @@ export default function App() {
     if (activeFaction.controller !== 'ai' || activeFaction.eliminated) return;
 
     const timer = window.setTimeout(() => {
-      const action = chooseNextAIAction(activeFaction, tiles, units);
-      if (action.type === 'move') {
+      const action = chooseNextAIAction(activeFaction, tiles, units, round);
+      if (action.type === 'attack_city') {
+        executeCityAttack(action.attackerId, action.q, action.r);
+      } else if (action.type === 'wait') {
+        executeUnitWait(action.unitId);
+      } else if (action.type === 'move') {
         executeMoveUnit(action.unitId, action.toQ, action.toR);
       } else if (action.type === 'attack') {
         executeAttack(action.attackerId, action.defenderId);
@@ -1530,6 +1494,9 @@ export default function App() {
     executeMoveUnit,
     executeAttack,
     executeRecruit,
+    executeCityAttack,
+    executeUnitWait,
+    round,
     handleEndTurn,
   ]);
 
