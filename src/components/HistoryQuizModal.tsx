@@ -1,0 +1,147 @@
+import React from 'react';
+import { BookOpen, X } from 'lucide-react';
+import { HistoryQuizQuestion } from '../game/historyQuestions';
+
+interface HistoryQuizModalProps {
+  open: boolean;
+  question: HistoryQuizQuestion;
+  onClose: () => void;
+  onAnswer: (correct: boolean) => void;
+}
+
+export const HistoryQuizModal: React.FC<HistoryQuizModalProps> = ({
+  open,
+  question,
+  onClose,
+  onAnswer,
+}) => {
+  if (!open) return null;
+
+  const [selected, setSelected] = React.useState<number | null>(null);
+  const [revealed, setRevealed] = React.useState(false);
+  const [canClose, setCanClose] = React.useState(false);
+
+  const handleChoose = (idx: number) => {
+    if (revealed) return;
+    setSelected(idx);
+    setRevealed(true);
+    // Bei falscher Antwort länger anzeigen (3 Sekunden statt 1 Sekunde)
+    const delay = idx === question.correctIndex ? 900 : 3000;
+    window.setTimeout(() => {
+      setCanClose(true);
+      onAnswer(idx === question.correctIndex);
+    }, delay);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-60 flex items-center justify-center bg-[#231B12]/65 p-4 backdrop-blur-[4px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Geschichtsfrage"
+    >
+      <div
+        className="max-w-md w-full rounded-3xl border border-[#D4C3A3] bg-[#FAF6EC] p-6 text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2 border-b border-[#E5D9C2] pb-3 mb-4">
+          <BookOpen className="h-5 w-5 text-[#8A611B]" />
+          <h3 className="font-display text-sm font-bold text-[#2B231B]">
+            Geschichtsfrage
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer p-1 text-[#7A6B56] hover:text-[#2B231B]"
+            aria-label="Schließen"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p className="font-display text-lg font-bold leading-snug text-[#2B231B] mb-4">
+          {question.question}
+          {question.year && (
+            <span className="text-xs font-medium text-[#7A6B56] ml-2">
+              ({question.year})
+            </span>
+          )}
+        </p>
+
+        <div className="space-y-2">
+          {question.options.map((opt, idx) => (
+            <button
+              key={idx}
+              type="button"
+              disabled={revealed}
+              onClick={() => handleChoose(idx)}
+              className={[
+                'w-full cursor-pointer flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all duration-150',
+                !revealed
+                  ? 'border-[#D4C5AA] bg-[#F5EFE2] text-[#4B3F31] hover:bg-[#EAE0CC] hover:border-[#B98E38]'
+                  : selected === idx
+                    ? idx === question.correctIndex
+                      ? 'border-emerald-600 bg-emerald-50/90 text-emerald-900 shadow-[0_0_0_4px_rgba(16,185,129,0.25)]'
+                      : 'border-red-600 bg-red-50/90 text-red-900 shadow-[0_0_0_4px_rgba(220,38,38,0.25)]'
+                    : 'border-[#D4C5AA] bg-[#EFE9DC] text-[#7A6B56]',
+              ].join(' ')}
+            >
+              <span className="flex-1">{opt}</span>
+              {revealed && selected === idx ? (
+                idx === question.correctIndex ? (
+                  <Check className="h-4 w-4 fill-emerald-700" />
+                ) : (
+                  <X className="h-4 w-4 fill-red-700" />
+                )
+              ) : null}
+            </button>
+          ))}
+        </div>
+
+        {revealed && (
+          <div
+            className={[
+              'mt-4 rounded-xl border p-3 text-left text-xs leading-relaxed',
+              selected === question.correctIndex
+                ? 'border-emerald-700/30 bg-emerald-50/80 text-emerald-900'
+                : 'border-red-700/30 bg-red-50/80 text-red-900',
+            ].join(' ')}
+          >
+            <div className="flex items-center gap-1.5 mb-1">
+              {selected === question.correctIndex ? (
+                <Check className="h-3.5 w-3.5 fill-emerald-700" />
+              ) : (
+                <X className="h-3.5 w-3.5 fill-red-700" />
+              )}
+              <span className="font-bold">
+                {selected === question.correctIndex
+                  ? 'Richtig!'
+                  : 'Nicht ganz richtig.'}
+              </span>
+            </div>
+            <p className="font-medium text-[#4B3F31]">{question.explanation}</p>
+          </div>
+        )}
+
+        {!revealed && (
+          <p className="mt-3 text-[10.5px] text-[#7A6B56] italic">
+            Richtig beantworten für 1,5x Schaden!
+          </p>
+        )}
+
+        {canClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-4 cursor-pointer rounded-xl bg-[#2B231B] px-5 py-2.5 text-sm font-bold text-[#FFF9EC] transition-colors hover:bg-[#3E3226]">
+          Weiter
+          <BookOpen className="ml-1.5 h-3.5 w-3.5 text-[#F6C84C]" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+import { Check } from 'lucide-react';

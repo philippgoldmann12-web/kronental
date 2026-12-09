@@ -1,0 +1,177 @@
+export type TerrainKind = 'ebene' | 'wald' | 'huegel' | 'gebirge' | 'wasser';
+
+export type CityKind = 'hauptstadt' | 'handel' | 'schmiede' | 'festung' | 'kaserne';
+
+export type UnitKind = 'krieger' | 'schuetze' | 'ritter' | 'musketier' | 'reiter' | 'plaquedoctor' | 'schwereKavallerie' | 'katapult' | 'rammbock';
+
+export type FactionId = 0 | 1 | 2 | 3;
+
+export type ControllerType = 'human' | 'ai';
+
+export type ScreenMode = 'menu' | 'tutorial' | 'battle';
+
+export interface HexCoord {
+  q: number;
+  r: number;
+}
+
+export interface CityData {
+  id: string;
+  name: string;
+  kind: CityKind;
+  owner: FactionId | null; // null = neutral city
+  historyQuestionId?: string; // wenn gesetzt: beim Erobern erscheint eine Geschichtsfrage
+  hp: number; // aktuelle Lebenspunkte der Stadt
+  maxHp: number; // maximale Lebenspunkte der Stadt
+}
+
+export type HistoryCategory = 'verteidigung' | 'eroberung' | 'debatte';
+
+export interface HistoryQuestion {
+  id: string;
+  cityName: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  category: HistoryCategory;
+  year?: number;
+  era?: string;
+}
+
+export interface HistoryAnswer {
+  questionId: string;
+  correct: boolean;
+  chosenIndex: number;
+  answeredAtRound: number;
+}
+
+export interface GameHistoryState {
+  answeredQuestions: HistoryAnswer[];
+  leitfrageAnswer: 'verteidigung' | 'eroberung' | 'beides' | null;
+  leitfrageAnswered: boolean;
+}
+
+export interface MapTile {
+  q: number;
+  r: number;
+  terrain: TerrainKind;
+  city?: CityData;
+}
+
+export type StatusEffectType = 'poisoned' | 'slowed';
+
+export interface StatusEffect {
+  type: StatusEffectType;
+  roundsLeft: number;
+  damagePerTurn?: number; // only for poisoned
+}
+
+export interface Unit {
+  id: string;
+  kind: UnitKind;
+  owner: FactionId | null; // null = neutral city militia
+  q: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  level: number; // 1..10
+  xp: number;
+  hasMoved: boolean;
+  hasAttacked: boolean;
+  statusEffects: StatusEffect[];
+  specialAbilityCooldown: number; // 0 = ready, 3 = must wait 3 turns
+}
+
+export type AIDifficulty = 'leicht' | 'normal' | 'schwer';
+
+export interface PlayerSlotConfig {
+  id: FactionId;
+  controller: ControllerType;
+  aiDifficulty?: AIDifficulty;
+}
+
+export interface FactionState {
+  id: FactionId;
+  name: string;
+  shortName: string;
+  controller: ControllerType;
+  aiDifficulty?: AIDifficulty;
+  gold: number;
+  eliminated: boolean;
+  color: string;
+  darkColor: string;
+  lightBg: string;
+  borderColor: string;
+  textColor: string;
+}
+
+export interface EmpireBonuses {
+  goldPerTurn: number;
+  bonusAtk: number;
+  bonusDef: number;
+  bonusStartXp: number;
+  bonusCombatXp: number;
+  cityCount: number;
+  schmiedeCount: number;
+  festungCount: number;
+  kaserneCount: number;
+  handelCount: number;
+}
+
+export interface CombatPreview {
+  attackerId: string;
+  defenderId: string;
+  damageToDefender: number;
+  damageToAttacker: number; // 0 if defender dies or cannot counter at range
+  defenderDies: boolean;
+  attackerDies: boolean;
+  attackerTerrainDef: number;
+  defenderTerrainDef: number;
+  attackerEmpireAtk: number;
+  defenderEmpireDef: number;
+  xpGainAttacker: number;
+  attackerWillLevelUp: boolean;
+  canCounter: boolean;
+}
+
+export interface FloatingFX {
+  id: number;
+  q: number;
+  r: number;
+  text: string;
+  subtext?: string;
+  tone: 'damage' | 'levelup' | 'capture' | 'heal' | 'xp' | 'recruit';
+}
+
+export interface BattleLogEntry {
+  id: number;
+  round: number;
+  text: string;
+  factionId: FactionId | null;
+}
+
+export type TutorialActionKind =
+  | 'move'
+  | 'capture'
+  | 'attack'
+  | 'kill_levelup'
+  | 'recruit'
+  | 'ranged_attack'
+  | 'complete';
+
+export interface TutorialStep {
+  id: number;
+  badge: string;
+  title: string;
+  instruction: string;
+  tip: string;
+  actionKind: TutorialActionKind;
+  /** Which hex should be clicked / targeted */
+  highlightSourceHex?: string;
+  highlightTargetHex?: string;
+  /** Optional required unit type to recruit */
+  requiredRecruitKind?: UnitKind;
+  spotlight?: 'board' | 'recruit' | 'unit_stats';
+  successToast: string;
+}
