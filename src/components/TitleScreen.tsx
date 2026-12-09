@@ -6,9 +6,7 @@ import {
   GraduationCap,
   Lock,
   Play,
-  Swords,
   User,
-  Users,
 } from 'lucide-react';
 import {
   AIDifficulty,
@@ -21,6 +19,16 @@ import { FACTION_TEMPLATES, TERRAIN_CONFIG } from '../game/unitConfig';
 import { generateRandomBattlefield } from '../game/mapGenerator';
 import { ShareQRCode } from './QRCode';
 import { QuizReferenceModal } from './QuizReferenceModal';
+import {
+  BLANC,
+  BLEU,
+  Cockade,
+  FrameCorner,
+  Laurel,
+  PhrygianCap,
+  ROUGE,
+  TricolorDivider,
+} from './RevolutionOrnaments';
 import { CityGlyph, TerrainDefs, TerrainGlyph, terrainFill, tileVariant } from './TerrainGlyph';
 
 interface TitleScreenProps {
@@ -68,30 +76,49 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const humanCount = playerSlots.filter((p) => p.controller === 'human').length;
 
   return (
-    <div className="tabletop-bg flex min-h-screen w-full items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-5xl rounded-[28px] border border-[#D4C5AA] bg-[#FAF6EC]/94 p-5 shadow-[0_24px_60px_rgba(68,52,30,0.16)] backdrop-blur-sm sm:p-8">
-        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-[1.08fr_1fr]">
-          <div className="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DFC99B] bg-[#F7EBCF] px-3 py-1 text-[10px] font-bold tracking-wide text-[#7E5513] uppercase sm:text-[11px]">
-              <Swords className="h-3.5 w-3.5 text-[#B83928]" />
-              Rundenbasiertes Kriegs- & Eroberungsspiel
-            </span>
+    <div className="revolution-bg flex min-h-screen w-full items-center justify-center px-5 py-4 sm:p-8">
+      <div className="parchment-card relative w-full max-w-5xl overflow-hidden rounded-[28px] px-5 pt-8 pb-6 sm:px-9 sm:pt-10 sm:pb-9">
+        {/* Trikolore-Band oben */}
+        <div className="absolute inset-x-0 top-0 flex h-2" aria-hidden="true">
+          <span className="flex-1" style={{ backgroundColor: BLEU }} />
+          <span className="flex-1" style={{ backgroundColor: BLANC }} />
+          <span className="flex-1" style={{ backgroundColor: ROUGE }} />
+        </div>
+        {/* Goldene Rahmenecken */}
+        <FrameCorner className="pointer-events-none absolute top-4 left-3 h-8 w-8 sm:h-10 sm:w-10" />
+        <FrameCorner className="pointer-events-none absolute top-4 right-3 h-8 w-8 sm:h-10 sm:w-10" style={{ transform: 'scaleX(-1)' }} />
+        <FrameCorner className="pointer-events-none absolute bottom-3 left-3 h-8 w-8 sm:h-10 sm:w-10" style={{ transform: 'scaleY(-1)' }} />
+        <FrameCorner className="pointer-events-none absolute right-3 bottom-3 h-8 w-8 sm:h-10 sm:w-10" style={{ transform: 'scale(-1, -1)' }} />
 
-            <h1 className="font-display mt-3 text-4xl font-extrabold tracking-tight text-[#2B231B] sm:text-5xl">
-              Kronental
-            </h1>
+        {/* Titel */}
+        <header className="flex flex-col items-center text-center">
+          <Cockade size={56} className="drop-shadow-[0_4px_6px_rgba(60,40,20,0.25)]" />
+          <p className="font-fell-sc mt-1 text-[13px] tracking-[0.2em] sm:text-[15px]" style={{ color: BLEU }}>
+            Liberté · Égalité · Fraternité
+          </p>
+          <div className="mt-1 flex items-center justify-center gap-1 sm:gap-3">
+            <Laurel className="h-12 w-11 shrink-0 sm:h-16 sm:w-14" />
+            <h1 className="font-fell text-[3.2rem] leading-none text-[#2B1D12] sm:text-7xl">Kronental</h1>
+            <Laurel flip className="h-12 w-11 shrink-0 sm:h-16 sm:w-14" />
+          </div>
+          <p className="font-fell mt-2 text-base text-[#7A2A22] italic sm:text-xl">
+            Ein Strategiespiel zur Französischen Revolution
+          </p>
+          <TricolorDivider className="mt-3 max-w-md" />
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#5C4E3D]">
+            F&uuml;hre Krieger, Bogenschützen und Musketiere &uuml;ber eine{' '}
+            <strong>zufällig generierte Karte</strong>. Erobere Städte f&uuml;r
+            mächtige Boni, beantworte Fragen zur Revolution, bef&ouml;rdere deine Soldaten
+            und kämpfe mit bis zu <strong>4 Spielern</strong> um die Herrschaft!
+          </p>
+        </header>
 
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#5C4E3D]">
-              F&uuml;hre Krieger, Bogenschützen und Ritter &uuml;ber eine{' '}
-              <strong>zufällig generierte Weltkarte</strong>. Erobere Städte f&uuml;r
-              mächtige Armee-Boni, levele deine Soldaten zu Kriegshelden auf und
-              kämpfe mit bis zu <strong>4 Spielern</strong> um die Herrschaft!
-            </p>
-
-            <div className="board-mat mt-4 flex w-full flex-col items-center rounded-2xl border border-[#DDD0B6] p-3">
+        <div className="mt-6 grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.08fr_1fr] lg:grid-rows-[auto_1fr]">
+          <div className="flex min-w-0 flex-col items-center text-center lg:items-stretch lg:text-left">
+            <div className="map-frame flex w-full flex-col items-center rounded-2xl p-3.5">
               <div className="flex w-full items-center justify-between px-1 pb-1">
-                <span className="text-[11px] font-bold text-[#6A5A45]">
-                  Zufallskarte #{mapSeed % 10000} · {Array.from(preview.tiles.values()).filter((t) => t.city).length} Städte
+                <span className="font-fell text-sm text-[#5A4632]">
+                  Carte du Champ de Bataille · Nr. {mapSeed % 10000} · {Array.from(preview.tiles.values()).filter((t) => t.city).length} Städte
                 </span>
                 <button
                   type="button"
@@ -162,13 +189,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </div>
 
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <button
               type="button"
               onClick={onStartTutorial}
-              className="group flex w-full cursor-pointer items-start gap-3.5 rounded-2xl border-2 border-[#D49724] bg-gradient-to-br from-[#FFFBF0] via-[#FFF6DC] to-[#FAEBBE] p-4 text-left shadow-[0_10px_24px_rgba(196,139,40,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(196,139,40,0.26)]"
+              className="group flex w-full cursor-pointer items-start gap-3.5 rounded-2xl border-2 border-[#1F3A7A]/60 bg-gradient-to-br from-[#FDFBF5] via-[#F3F1EA] to-[#E3E8F3] p-4 text-left shadow-[0_10px_24px_rgba(31,58,122,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1F3A7A] hover:shadow-[0_14px_28px_rgba(31,58,122,0.22)]"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D49724] text-white shadow-sm transition-transform group-hover:scale-105">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1F3A7A] text-[#F6DC94] shadow-sm ring-1 ring-[#B8892E]/60 transition-transform group-hover:scale-105">
                 <GraduationCap className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
@@ -176,24 +203,25 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   <span className="font-display text-base font-bold text-[#2B231B]">
                     Interaktives Kampf-Tutorial
                   </span>
-                  <span className="rounded-full bg-[#2B231B] px-2 py-0.5 text-[10px] font-bold text-[#F9D672]">
+                  <span className="rounded-full bg-[#B0262E] px-2 py-0.5 text-[10px] font-bold text-[#FFF4DC]">
                     {tutorialCompleted ? 'Abgeschlossen ✓' : '6 Schritte · Empfohlen'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#5E4A22]">
+                <p className="mt-1 text-xs leading-relaxed text-[#3E4A63]">
                   Lerne Bewegung, Städte-Eroberung, Kampf-Vorschau, Soldaten-Aufleveln
                   & Fernkampf direkt auf dem Schlachtfeld!
                 </p>
               </div>
             </button>
 
-            <div className="rounded-2xl border border-[#D4C5AA] bg-[#F5EFE2] p-4 shadow-xs">
+            <div className="rounded-2xl border border-[#CDB88E] bg-[#FBF6EA]/80 p-4 shadow-[inset_0_0_0_3px_rgba(251,247,236,0.9),inset_0_0_0_4px_rgba(184,137,46,0.35)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-[#8A611B]" />
-                  <h2 className="font-display text-base font-bold text-[#2B231B]">
-                    Schlacht konfigurieren
-                  </h2>
+                <div className="flex items-center gap-2">
+                  <PhrygianCap className="h-7 w-8 shrink-0" />
+                  <div>
+                    <h2 className="font-fell text-xl leading-tight text-[#2B1D12]">Schlacht konfigurieren</h2>
+                    <p className="font-fell-sc text-[11px] tracking-[0.15em] text-[#7A2A22]">Ordre de bataille</p>
+                  </div>
                 </div>
 
                 <div className="inline-flex rounded-xl border border-[#D4C5AA] bg-[#EAE0CC] p-0.5">
@@ -207,7 +235,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         className={[
                           'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-all',
                           active
-                            ? 'bg-[#2B231B] text-[#FFF8E8] shadow-xs'
+                            ? 'bg-[#1F3A7A] text-[#FFF8E8] shadow-xs'
                             : 'text-[#5E503D] hover:text-[#2B231B]',
                         ].join(' ')}
                       >
@@ -230,7 +258,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       className={[
                         'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-all',
                         active
-                          ? 'bg-[#2B231B] text-[#FFF8E8] shadow-xs'
+                          ? 'bg-[#1F3A7A] text-[#FFF8E8] shadow-xs'
                           : 'text-[#5E503D] hover:text-[#2B231B]',
                       ].join(' ')}
                     >
@@ -310,7 +338,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                                   className={[
                                     'cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
                                     active
-                                      ? 'bg-[#2B231B] text-[#FFF8E8] shadow-xs'
+                                      ? 'bg-[#1F3A7A] text-[#FFF8E8] shadow-xs'
                                       : 'text-[#5E503D] hover:text-[#2B231B]',
                                   ].join(' ')}
                                 >
@@ -337,26 +365,33 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onStartBattle}
-                className="mt-3.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2E6B4B] px-5 py-3 text-sm font-extrabold text-[#FFFDF7] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#24573C]"
+                className="mt-3.5 flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-[#7A161C] bg-gradient-to-b from-[#C7363E] to-[#9A1F27] px-5 py-2.5 text-[#FFF8E8] shadow-[0_6px_16px_rgba(122,22,28,0.35),inset_0_1px_0_rgba(255,255,255,0.25)] ring-2 ring-[#B8892E]/50 ring-offset-2 ring-offset-[#FBF6EA] transition-all hover:-translate-y-0.5 hover:from-[#D13E46] hover:to-[#A8232E]"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Schlacht starten ({playerSlots.length} Reiche)
+                <span className="flex items-center gap-2 text-base font-extrabold">
+                  <Play className="h-4 w-4 fill-current" />
+                  Schlacht starten ({playerSlots.length} Reiche)
+                </span>
+                <span className="font-fell text-xs text-[#F6DC94] italic">« Aux armes, citoyens ! »</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSolutionsOpen(true)}
-                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D4C5AA] bg-[#F4EDE0] px-5 py-2.5 text-sm font-bold text-[#4B3F31] transition-colors hover:bg-[#EAE0CC]"
+                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#CDB88E] bg-[#F6EEDC] px-5 py-2.5 text-sm font-bold text-[#4B3F31] transition-colors hover:bg-[#EFE3C8]"
               >
                 <Lock className="h-4 w-4 text-[#8A611B]" />
                 Alle Fragen & Lösungen (Lehrkraft)
               </button>
-              <div className="mt-4 flex flex-col items-center gap-2">
-                <p className="text-xs font-bold text-[#7A6B56] uppercase">QR-Code zum Teilen</p>
-                <ShareQRCode size={200} />
-              </div>
             </div>
           </div>
+          <div className="map-frame flex min-w-0 flex-col items-center gap-2 rounded-2xl px-4 pt-4 pb-5 lg:col-start-1 lg:row-start-2">
+            <p className="font-fell-sc text-sm tracking-[0.15em] text-[#5A4632]">QR-Code zum Teilen</p>
+            <TricolorDivider className="mb-1 max-w-[260px]" />
+            <ShareQRCode size={200} />
+          </div>
         </div>
+        <p className="font-fell mt-6 text-center text-sm text-[#7A6B56] italic">
+          Paris · 14 juillet 1789 — Sturm auf die Bastille
+        </p>
       </div>
       <QuizReferenceModal open={solutionsOpen} onClose={() => setSolutionsOpen(false)} />
     </div>
