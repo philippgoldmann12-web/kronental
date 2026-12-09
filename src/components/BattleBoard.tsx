@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   CombatPreview,
   FactionId,
@@ -99,6 +99,9 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
       viewBox: `${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`,
     };
   }, [tileList, hexSize]);
+
+  /** Zuletzt benutztes Eingabegerät ('mouse', 'touch' oder 'pen'). */
+  const lastPointerTypeRef = useRef<string>('mouse');
 
   const unitByKey = useMemo(() => {
     const map = new Map<string, Unit>();
@@ -229,9 +232,26 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
           return (
             <g
               key={`hex-${key}`}
-              onMouseEnter={() => onHoverKey(key)}
-              onMouseLeave={() => hoveredKey === key && onHoverKey(null)}
-              onClick={() => interactive && onHexClick(tile.q, tile.r)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && onHoverKey(key)}
+              onPointerLeave={(e) =>
+                e.pointerType === 'mouse' && hoveredKey === key && onHoverKey(null)
+              }
+              onPointerDown={(e) => {
+                lastPointerTypeRef.current = e.pointerType;
+              }}
+              onClick={() => {
+                if (!interactive) return;
+                if (lastPointerTypeRef.current !== 'mouse') {
+                  // Touch: Es gibt kein Schweben. Erstes Tippen auf einen Gegner zeigt
+                  // die Kampfvorschau, zweites Tippen greift an.
+                  if (selectedUnit && isAttackable && hoveredKey !== key) {
+                    onHoverKey(key);
+                    return;
+                  }
+                  onHoverKey(null);
+                }
+                onHexClick(tile.q, tile.r);
+              }}
               className={isClickable ? 'cursor-pointer' : 'cursor-default'}
             >
               {/* Subtle tabletop shadow */}

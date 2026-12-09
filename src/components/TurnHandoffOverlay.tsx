@@ -24,7 +24,7 @@ export const TurnHandoffOverlay: React.FC<TurnHandoffOverlayProps> = ({
       aria-modal="true"
       aria-label={`Zug von ${faction.name}`}
     >
-      <div className="w-full max-w-sm rounded-3xl border border-[#D4C3A3] bg-[#FAF6EC] p-6 text-center shadow-2xl">
+      <div className="w-full max-w-sm max-h-[calc(100svh-2rem)] overflow-y-auto rounded-3xl border border-[#D4C3A3] bg-[#FAF6EC] p-5 text-center shadow-2xl sm:p-6">
         <div
           className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-md"
           style={{

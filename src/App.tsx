@@ -1584,6 +1584,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [screen, rulesOpen, isHumanTurnInteractive, handleCycleReadyUnit]);
 
+  // Beim Wechsel zwischen Menü, Tutorial und Schlacht nach oben springen,
+  // damit auf dem Handy sofort das Spielfeld sichtbar ist.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
+
   // Compute active tutorial beacon hex + crisp callout label
   const { tutorialBeaconHex, tutorialBeaconLabel } = useMemo(() => {
     if (screen !== 'tutorial' || !activeTutorialStep) {
@@ -1684,7 +1690,7 @@ export default function App() {
 
           <span
             className={[
-              'hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline-flex sm:items-center sm:gap-1',
+              'hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline-flex sm:items-center sm:gap-1 [@media(max-height:500px)]:hidden',
               screen === 'tutorial'
                 ? 'bg-[#F8E7BA] text-[#7D500A]'
                 : 'bg-[#EFE3CA] text-[#5C492B]',
@@ -1737,7 +1743,7 @@ export default function App() {
               title="Sofort eine neue zufällig generierte Karte starten"
             >
               <Dices className="h-3.5 w-3.5 text-[#B87C14]" />
-              <span className="hidden md:inline">Neue Karte</span>
+              <span className="hidden lg:inline">Neue Karte</span>
             </button>
           )}
 
@@ -1749,7 +1755,7 @@ export default function App() {
               title="Interaktives Kampf-Tutorial starten"
             >
               <GraduationCap className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Tutorial</span>
+              <span className="hidden lg:inline">Tutorial</span>
             </button>
           )}
 
@@ -1760,7 +1766,7 @@ export default function App() {
             title="Kriegsregeln anzeigen (?)"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Regeln</span>
+            <span className="hidden lg:inline">Regeln</span>
           </button>
 
           <button
@@ -1792,7 +1798,7 @@ export default function App() {
       {/* Main Playable War-Table Stage */}
       <main className="mx-auto flex w-full max-w-[1460px] flex-1 flex-col gap-3 p-3 sm:p-4 lg:min-h-0 lg:flex-row lg:gap-4">
         {/* Dominant Center Battlefield + Bottom Contextual Command Bar */}
-        <section className="relative flex min-h-[450px] flex-1 flex-col justify-between gap-2.5 lg:min-h-0">
+        <section className="relative flex min-h-[min(450px,85svh)] flex-1 flex-col justify-between gap-2.5 lg:min-h-0">
           {/* Celebratory Event Toast */}
           {toast && (
             <div

@@ -67,9 +67,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <div className="tabletop-bg flex min-h-screen w-full items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-5xl rounded-[28px] border border-[#D4C5AA] bg-[#FAF6EC]/94 p-5 shadow-[0_24px_60px_rgba(68,52,30,0.16)] backdrop-blur-sm sm:p-8">
-        <div className="grid items-center gap-7 lg:grid-cols-[1.08fr_1fr]">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFC99B] bg-[#F7EBCF] px-3 py-1 text-[11px] font-bold tracking-wide text-[#7E5513] uppercase">
+        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-[1.08fr_1fr]">
+          <div className="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DFC99B] bg-[#F7EBCF] px-3 py-1 text-[10px] font-bold tracking-wide text-[#7E5513] uppercase sm:text-[11px]">
               <Swords className="h-3.5 w-3.5 text-[#B83928]" />
               Rundenbasiertes Kriegs- & Eroberungsspiel
             </span>
@@ -79,7 +79,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </h1>
 
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#5C4E3D]">
-              F&uuml;hre Krieger, Bogensch&u00fctzen und Ritter &uuml;ber eine
+              F&uuml;hre Krieger, Bogenschützen und Ritter &uuml;ber eine{' '}
               <strong>zufällig generierte Weltkarte</strong>. Erobere Städte f&uuml;r
               mächtige Armee-Boni, levele deine Soldaten zu Kriegshelden auf und
               kämpfe mit bis zu <strong>4 Spielern</strong> um die Herrschaft!
@@ -96,7 +96,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D4C4A6] bg-[#FAF6EC] px-2.5 py-1 text-[11px] font-bold text-[#4B3F31] shadow-2xs transition-colors hover:bg-[#EFE4CC]"
                 >
                   <Dices className="h-3.5 w-3.5 text-[#B87C14]" />
-                  Neue Karte w&u00fcrfeln
+                  Neue Karte würfeln
                 </button>
               </div>
 
@@ -153,12 +153,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8CBB3] bg-[#F4EDE0] px-3 py-1.5 text-xs font-semibold text-[#5C4E3D] transition-colors hover:bg-[#EAE0CC] hover:text-[#2B231B]"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                Kriegsregeln & Truppen-&u00fcbersicht
+                Kriegsregeln & Truppen-Übersicht
               </button>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <button
               type="button"
               onClick={onStartTutorial}
@@ -173,7 +173,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     Interaktives Kampf-Tutorial
                   </span>
                   <span className="rounded-full bg-[#2B231B] px-2 py-0.5 text-[10px] font-bold text-[#F9D672]">
-                    {tutorialCompleted ? 'Abgeschlossen &unknown;' : '6 Schritte · Empfohlen'}
+                    {tutorialCompleted ? 'Abgeschlossen ✓' : '6 Schritte · Empfohlen'}
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#5E4A22]">
@@ -214,7 +214,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </div>
               </div>
 
-              <div className="mt-2 inline-flex rounded-xl border border-[#D4C5AA] bg-[#EAE0CC] p-0.5">
+              <div className="mt-2 inline-flex max-w-full flex-wrap rounded-xl border border-[#D4C5AA] bg-[#EAE0CC] p-0.5">
                 {([3, 4, 5, 6, 7] as const).map((sz) => {
                   const active = mapSize === sz;
                   const label = sz === 3 ? 'Klein' : sz === 4 ? 'Mittel' : sz === 5 ? 'Groß' : sz === 6 ? 'Riesig' : 'Episch';
@@ -245,7 +245,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   return (
                     <div
                       key={slot.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[#E2D6BE] bg-[#FAF6EC] px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2D6BE] bg-[#FAF6EC] px-3 py-2"
                     >
                       <div className="flex items-center gap-2.5">
                         <span
@@ -262,7 +262,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => onToggleSlotController(slot.id)}

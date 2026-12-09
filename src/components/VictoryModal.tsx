@@ -42,7 +42,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
       aria-modal="true"
       aria-label="Sieg im Kronental"
     >
-      <div className="w-full max-w-md rounded-3xl border border-[#D4C3A3] bg-[#FAF6EC] p-6 text-center shadow-2xl">
+      <div className="w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto rounded-3xl border border-[#D4C3A3] bg-[#FAF6EC] p-5 text-center shadow-2xl sm:p-6">
         <div
           className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-lg"
           style={{

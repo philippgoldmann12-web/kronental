@@ -69,7 +69,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#D4C5AA] bg-[#FAF6EC]/96 px-3 py-2.5 shadow-[0_10px_26px_rgba(68,52,30,0.12)] backdrop-blur-sm sm:px-4">
       {/* LEFT / MAIN CONTEXT AREA */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_18rem]">
         {showCityRecruit && selectedCityTile?.city ? (
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <div className="mr-1 min-w-[130px]">
@@ -261,7 +261,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
 
       {/* RIGHT: TURN CONTROLS */}
       {mode === 'battle' && (
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           {readyUnitsCount > 0 && !disabled && (
             <button
               type="button"

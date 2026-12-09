@@ -25,7 +25,7 @@ export const LeitfrageModal: React.FC<LeitfrageModalProps> = ({
       aria-label="Leitfrage der Einheit"
     >
       <div
-        className="max-w-md w-full rounded-3xl border border-[#D4C3A3] bg-gradient-to-b from-[#FFFDF5] to-[#FAF0D7] p-6 text-center shadow-2xl"
+        className="max-w-md w-full max-h-[calc(100svh-2rem)] overflow-y-auto rounded-3xl border border-[#D4C3A3] bg-gradient-to-b from-[#FFFDF5] to-[#FAF0D7] p-5 text-center shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-center gap-2 border-b border-[#E5D9C2] pb-3 mb-4">
