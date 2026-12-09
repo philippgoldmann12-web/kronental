@@ -76,24 +76,22 @@ export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
     );
   }
 
-  // Musketier (Musket with bayonet)
+  // Musketier (Zweispitz mit Kokarde, Muskete mit Bajonett)
   if (kind === 'musketier') {
     return (
       <g>
-        {/* Musket barrel angled up-right */}
-        <line x1="-6" y1="2" x2="8" y2="-9" stroke="#FFF8EB" strokeWidth="2.6" strokeLinecap="round" />
-        {/* Musket stock */}
-        <line x1="-6" y1="2" x2="-2" y2="5" stroke="#8F5E2C" strokeWidth="3" strokeLinecap="round" />
-        {/* Bayonet tip */}
-        <line x1="8" y1="-9" x2="9.5" y2="-10" stroke="#D19A2D" strokeWidth="1.4" strokeLinecap="round" />
-        {/* Powder pouch belt */}
-        <path
-          d="M -7 -6 Q 0 -9 7 -6"
-          fill="none"
-          stroke="#4B3F31"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
+        {/* Muskete */}
+        <line x1="-7" y1="9" x2="-1.4" y2="1.6" stroke="#8A5A2B" strokeWidth="3" strokeLinecap="round" />
+        <line x1="-2.6" y1="3.2" x2="7.4" y2="-9.4" stroke="#DCE1E6" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="-2.6" y1="3.2" x2="5" y2="-6.4" stroke="#8A5A2B" strokeWidth="1.1" strokeLinecap="round" />
+        <line x1="7.4" y1="-9.4" x2="10" y2="-12.6" stroke="#FFFFFF" strokeWidth="0.9" strokeLinecap="round" />
+        {/* Zweispitz */}
+        <path d="M -10.5 -1.4 Q -4.5 -11.4 1.6 -1.4 Q -4.5 -4 -10.5 -1.4 Z" fill="#2B231B" stroke="#14100B" strokeWidth="0.6" />
+        <path d="M -9.4 -2 Q -4.5 -4.4 0.6 -2" stroke="#E0A526" strokeWidth="0.7" fill="none" />
+        {/* Kokarde blau-weiß-rot */}
+        <circle cx="-4.2" cy="-5.6" r="1.9" fill="#C0392B" />
+        <circle cx="-4.2" cy="-5.6" r="1.25" fill="#FFFFFF" />
+        <circle cx="-4.2" cy="-5.6" r="0.6" fill="#1F4E9A" />
       </g>
     );
   }
@@ -125,52 +123,105 @@ export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
     );
   }
 
-  // Schwere Kavallerie (Heavy armored cavalry with lance and plate armor)
+  // Schwere Kavallerie (gepanzerter Pferdekopf mit Lanze)
   if (kind === 'schwereKavallerie') {
     return (
       <g>
-        {/* Horse body - large and armored */}
+        {/* Lanze mit Wimpel */}
+        <line x1="-10" y1="8" x2="-3" y2="-12" stroke="#E7BD7E" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M -3.6 -10.4 L 1.2 -9.6 L -2.6 -7.6 Z" fill="#FFF4DE" stroke="#2B231B" strokeWidth="0.5" />
+        <path d="M -3 -12 L -2.2 -14.4 L -3.8 -12.2 Z" fill="#DCE1E6" />
+        {/* Pferdekopf */}
         <path
-          d="M -10 -4 Q -12 0 -10 8 Q -6 10 -2 10 Q 4 10 6 8 Q 8 0 6 -4 Q 4 -8 0 -8 Q -4 -8 -6 -4 Z"
-          fill="#8B4513"
-          stroke="#5D2E0C"
-          strokeWidth="1.5"
+          d="M -5.4 10 L -4.6 2 Q -4 -5.4 1.4 -7.8 L 2.6 -11.2 L 4.2 -7.8 Q 8.6 -5 10.2 -0.8 Q 10.6 1.6 8.4 2.2 L 4.6 1.4 Q 2.8 5 2.6 10 Z"
+          fill="#8B5A2B"
+          stroke="#2E1B0E"
+          strokeWidth="0.9"
           strokeLinejoin="round"
         />
-        {/* Horse head */}
-        <path
-          d="M 6 -4 Q 8 -6 10 -4 Q 11 -2 10 0 Q 8 2 6 0 Z"
-          fill="#8B4513"
-          stroke="#5D2E0C"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-        {/* Horse armor plates */}
-        <path
-          d="M -8 -2 Q -4 0 0 0 Q 4 0 6 -2 Q 4 -6 0 -6 Q -4 -6 -8 -2 Z"
-          fill="none"
-          stroke="#C0C0C0"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        {/* Rider with heavy plate armor */}
-        <path
-          d="M -5 -10 Q -2 -14 2 -10 Q 5 -14 8 -10 Q 5 -6 0 -6 Q -5 -6 -5 -10 Z"
-          fill="#C0C0C0"
-          stroke="#808080"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        {/* Rider helmet crest */}
-        <path
-          d="M 0 -14 Q -3 -18 0 -16 Q 3 -18 0 -14 Z"
-          fill="#8B4513"
-          stroke="#5D2E0C"
-          strokeWidth="1"
-        />
-        {/* Heavy lance */}
-        <line x1="-2" y1="-16" x2="-10" y2="2" stroke="#FFF8EB" strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="2" y1="-16" x2="8" y2="2" stroke="#D19A2D" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Mähne */}
+        <path d="M 1.4 -7.8 Q -3.6 -5.4 -4.6 2 L -5.4 10 L -6.8 10 Q -6.4 -2.6 -0.6 -8.4 Z" fill="#2E1B0E" />
+        {/* Rossstirn (Panzerplatte) */}
+        <path d="M 2.6 -6.8 Q 7.6 -4.6 9.4 -1 L 6.4 0.4 Q 4.6 -3.2 1.6 -4.4 Z" fill="#DCE1E6" stroke="#2B231B" strokeWidth="0.6" strokeLinejoin="round" />
+        <circle cx="5.6" cy="-2.8" r="0.6" fill="#8A9098" />
+        {/* Halspanzer */}
+        <path d="M -4.2 3 Q -1 1.6 3.6 3.6 L 3 6.8 Q -1 5 -4.6 6.4 Z" fill="#C8CDD3" stroke="#2B231B" strokeWidth="0.5" />
+        <circle cx="2.2" cy="-4.8" r="0.75" fill="#14100B" />
+      </g>
+    );
+  }
+
+  // Plague Doctor (Schnabelmaske mit Hut)
+  if (kind === 'plaquedoctor') {
+    return (
+      <g>
+        {/* Umhang */}
+        <path d="M -7.5 10 Q -7 3.6 -2.4 3 L 2.6 3 Q 7 3.8 7.6 10 Z" fill="#2B231B" />
+        <path d="M 0 3 L 0 10" stroke="#5A4A38" strokeWidth="0.7" />
+        {/* Kopf / Maske */}
+        <circle cx="-1" cy="-1" r="4.6" fill="#FFF4DE" stroke="#2B231B" strokeWidth="1" />
+        {/* Schnabel */}
+        <path d="M 2.6 -2.6 Q 7 -1 10.5 4.2 Q 6 2.2 2.4 1.6 Z" fill="#F1E1BE" stroke="#2B231B" strokeWidth="0.9" strokeLinejoin="round" />
+        <path d="M 3.4 -0.6 Q 6.6 0.6 9 3.2" stroke="#B89E70" strokeWidth="0.6" fill="none" />
+        {/* Brillenglas */}
+        <circle cx="0.4" cy="-1.8" r="1.7" fill="#3B2C1C" stroke="#E0A526" strokeWidth="0.7" />
+        <circle cx="-0.1" cy="-2.3" r="0.5" fill="#FFFFFF" opacity="0.8" />
+        {/* Hut */}
+        <ellipse cx="-0.6" cy="-5.6" rx="8.4" ry="1.9" fill="#2B231B" />
+        <path d="M -4.6 -5.8 L -3.8 -11.6 Q -0.6 -12.8 2.6 -11.6 L 3.4 -5.8 Z" fill="#2B231B" />
+        <path d="M -4.3 -7.6 L 3.1 -7.6" stroke="#C98816" strokeWidth="1.1" />
+      </g>
+    );
+  }
+
+  // Katapult (Holzgestell, Wurfarm, Räder)
+  if (kind === 'katapult') {
+    return (
+      <g>
+        {/* Wurfarm mit Schale und Stein */}
+        <line x1="5" y1="3" x2="-6.5" y2="-8.5" stroke="#E7BD7E" strokeWidth="2" strokeLinecap="round" />
+        <line x1="5" y1="3" x2="-6.5" y2="-8.5" stroke="#8A5A2B" strokeWidth="0.6" strokeLinecap="round" />
+        <path d="M -9.6 -9.4 Q -7 -6.2 -4 -9 Z" fill="#E7BD7E" stroke="#4B2E14" strokeWidth="0.8" />
+        <circle cx="-7.2" cy="-10.4" r="2" fill="#C9CDD2" stroke="#2B231B" strokeWidth="0.7" />
+        {/* A-Gestell */}
+        <path d="M -3 4 L 0.5 -3.5 L 4 4" stroke="#D9A563" strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+        <line x1="-1.4" y1="0.6" x2="2.4" y2="0.6" stroke="#D9A563" strokeWidth="1.2" />
+        {/* Grundbalken */}
+        <rect x="-10" y="3.4" width="20" height="3" rx="0.8" fill="#C9934F" stroke="#4B2E14" strokeWidth="0.8" />
+        {/* Räder */}
+        {[-6, 6].map((wx) => (
+          <g key={wx}>
+            <circle cx={wx} cy="7.6" r="3" fill="#7A4E26" stroke="#2B1B0C" strokeWidth="0.8" />
+            <path d={`M ${wx - 3} 7.6 H ${wx + 3} M ${wx} 4.6 V 10.6`} stroke="#C9934F" strokeWidth="0.6" />
+            <circle cx={wx} cy="7.6" r="0.9" fill="#D5D9DE" />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  // Rammbock (Schutzdach, Baumstamm mit Eisenkopf, Räder)
+  if (kind === 'rammbock') {
+    return (
+      <g>
+        {/* Schutzdach */}
+        <polygon points="-9.5,-3 -0.5,-10.5 8.5,-3" fill="#C9934F" stroke="#4B2E14" strokeWidth="0.9" strokeLinejoin="round" />
+        <path d="M -6 -5.9 L 5 -5.9 M -3 -8.4 L 2 -8.4" stroke="#8A5A2B" strokeWidth="0.6" />
+        <line x1="-8" y1="-3" x2="-8" y2="4" stroke="#8A5A2B" strokeWidth="1.2" />
+        <line x1="7" y1="-3" x2="7" y2="4" stroke="#8A5A2B" strokeWidth="1.2" />
+        {/* Baumstamm */}
+        <rect x="-11" y="-1.6" width="19" height="4.2" rx="2.1" fill="#A8743F" stroke="#4B2E14" strokeWidth="0.8" />
+        <path d="M -7 -1.4 V 2.4 M -2 -1.4 V 2.4 M 3 -1.4 V 2.4" stroke="#6E4520" strokeWidth="0.6" />
+        <ellipse cx="-10.4" cy="0.5" rx="1" ry="1.9" fill="#E2B57A" stroke="#4B2E14" strokeWidth="0.5" />
+        {/* Eiserner Widderkopf */}
+        <path d="M 7.6 -2.6 L 11.8 -0.6 L 11.8 1.6 L 7.6 3.6 Z" fill="#D5D9DE" stroke="#2B231B" strokeWidth="0.8" strokeLinejoin="round" />
+        {/* Räder */}
+        {[-5, 4].map((wx) => (
+          <g key={wx}>
+            <circle cx={wx} cy="6.6" r="2.7" fill="#7A4E26" stroke="#2B1B0C" strokeWidth="0.8" />
+            <circle cx={wx} cy="6.6" r="0.8" fill="#D5D9DE" />
+          </g>
+        ))}
       </g>
     );
   }
@@ -182,6 +233,36 @@ export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
     </g>
   );
 };
+
+/**
+ * SVG-Definitionen für Spielsteine (Glanz, Metallrand, Schatten des Symbols).
+ * Muss in jedem <svg> stehen, das UnitToken oder MiniUnitBadge zeichnet.
+ */
+export const UnitDefs: React.FC = () => (
+  <defs>
+    <radialGradient id="token-shine" cx="0.34" cy="0.28" r="0.85">
+      <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.5" />
+      <stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.08" />
+      <stop offset="0.7" stopColor="#000000" stopOpacity="0.05" />
+      <stop offset="1" stopColor="#000000" stopOpacity="0.38" />
+    </radialGradient>
+    <linearGradient id="token-rim-silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#FFFFFF" />
+      <stop offset="0.35" stopColor="#B9B3A8" />
+      <stop offset="0.6" stopColor="#F1ECE2" />
+      <stop offset="1" stopColor="#6F6A62" />
+    </linearGradient>
+    <linearGradient id="token-rim-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#FFF4C8" />
+      <stop offset="0.35" stopColor="#C49A3C" />
+      <stop offset="0.6" stopColor="#F8DE8E" />
+      <stop offset="1" stopColor="#7A5718" />
+    </linearGradient>
+    <filter id="emblem-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0.5" dy="0.9" stdDeviation="0.45" floodColor="#000000" floodOpacity="0.5" />
+    </filter>
+  </defs>
+);
 
 interface UnitTokenProps {
   unit: Unit;
@@ -269,35 +350,33 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
           />
         )}
 
-        {/* Token cast shadow */}
-        <ellipse cx="0" cy="14" rx="16.5" ry="5.5" fill="#23190E" opacity="0.36" />
+        {/* Schlagschatten */}
+        <ellipse cx="1.5" cy="14" rx="17" ry="5.5" fill="#23190E" opacity="0.4" />
 
-        {/* 3D Tabletop wooden/metal disc base */}
-        <circle cx="0" cy="1.5" r="16.5" fill={darkColor} stroke="#1F1810" strokeWidth="1.2" />
+        {/* Scheibenkante (Dicke des Spielsteins) */}
+        <circle cx="0" cy="1.6" r="16.5" fill={darkColor} stroke="#1F1810" strokeWidth="1.1" />
+        <path d="M -16.5 -0.2 A 16.5 16.5 0 0 0 16.5 -0.2" fill="none" stroke="#000000" strokeOpacity="0.25" strokeWidth="1.2" />
 
-        {/* Top token face */}
+        {/* Oberseite mit Glanz */}
+        <circle cx="0" cy="-2" r="16.5" fill={fillColor} />
+        <circle cx="0" cy="-2" r="16.5" fill="url(#token-shine)" />
+
+        {/* Metallrand: Silber, für Veteranen Gold */}
         <circle
           cx="0"
           cy="-2"
-          r="16.5"
-          fill={fillColor}
-          stroke={isHighVeteran ? '#FFE07D' : '#FFF4DC'}
-          strokeWidth={isHighVeteran ? '2.4' : '1.8'}
-        />
-
-        {/* Subtle inner bevel sheen */}
-        <circle
-          cx="0"
-          cy="-2"
-          r="13.5"
+          r="15.6"
           fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity="0.24"
-          strokeWidth="1"
+          stroke={isHighVeteran ? 'url(#token-rim-gold)' : 'url(#token-rim-silver)'}
+          strokeWidth={isHighVeteran ? '2.8' : '2.2'}
         />
 
-        {/* Unit Silhouette */}
-        <g transform="translate(0, -2) scale(0.95)">
+        {/* Eingravierter Innenring */}
+        <circle cx="0" cy="-2" r="13" fill="none" stroke="#000000" strokeOpacity="0.22" strokeWidth="0.9" />
+        <circle cx="0.3" cy="-1.6" r="13" fill="none" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="0.7" />
+
+        {/* Einheiten-Symbol */}
+        <g transform="translate(0, -2) scale(0.95)" filter="url(#emblem-shadow)">
           <UnitSilhouette kind={unit.kind} />
         </g>
 
@@ -394,9 +473,12 @@ export const MiniUnitBadge: React.FC<MiniUnitBadgeProps> = ({
       className="shrink-0"
       aria-hidden="true"
     >
+      <UnitDefs />
       <circle cx="0" cy="2.5" r="18" fill={faction.darkColor} />
-      <circle cx="0" cy="0" r="18" fill={faction.color} stroke="#FFF5DE" strokeWidth="2" />
-      <g transform="scale(1.05)">
+      <circle cx="0" cy="0" r="18" fill={faction.color} />
+      <circle cx="0" cy="0" r="18" fill="url(#token-shine)" />
+      <circle cx="0" cy="0" r="17" fill="none" stroke="url(#token-rim-silver)" strokeWidth="2.2" />
+      <g transform="scale(1.05)" filter="url(#emblem-shadow)">
         <UnitSilhouette kind={kind} />
       </g>
     </svg>

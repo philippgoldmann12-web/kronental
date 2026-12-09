@@ -18,8 +18,15 @@ import {
   TERRAIN_CONFIG,
 } from '../game/unitConfig';
 import { calculateCombatPreview } from '../game/combatEngine';
-import { CityGlyph, TerrainGlyph } from './TerrainGlyph';
-import { UnitToken } from './UnitToken';
+import {
+  CityGlyph,
+  TerrainDefs,
+  TerrainGlyph,
+  terrainFill,
+  terrainTexture,
+  tileVariant,
+} from './TerrainGlyph';
+import { UnitDefs, UnitToken } from './UnitToken';
 
 interface BattleBoardProps {
   radius: number;
@@ -64,6 +71,8 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
   const hexSize = radius <= 2 ? 54 : radius <= 4 ? 38 : 28;
   const tileDepth = radius <= 2 ? 7 : 5;
   const glyphScale = radius <= 2 ? 1.04 : 0.78;
+  /** Geländebilder wachsen mit der Feldgröße, damit sie das Feld gut füllen. */
+  const terrainScale = hexSize * 0.027;
   const unitScale = radius <= 2 ? 1.12 : 0.85;
 
   const tileList = useMemo(() => {
@@ -187,6 +196,8 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
         role="img"
         aria-label="Kronental Schlachtfeld"
       >
+        <TerrainDefs />
+        <UnitDefs />
         <defs>
           <filter id="war-shadow" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#2C2012" floodOpacity="0.22" />
@@ -272,7 +283,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
               {/* Tile Top Face */}
               <polygon
                 points={topPts}
-                fill={tile.city ? '#C5B88E' : tCfg.topColor}
+                fill={terrainFill(tile.terrain, Boolean(tile.city))}
                 stroke={
                   isSelectedCity
                     ? '#F6C84C'
@@ -287,8 +298,14 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
                 }
               />
 
-              {/* Sunlit satin sheen */}
+              {/* Oberflächen-Textur, Licht und Randschatten */}
+              <polygon
+                points={topPts}
+                fill={terrainTexture(tile.terrain, Boolean(tile.city))}
+                pointerEvents="none"
+              />
               <polygon points={topPts} fill="url(#tile-sheen)" pointerEvents="none" />
+              <polygon points={topPts} fill="url(#tile-vignette)" pointerEvents="none" />
 
               {/* City ownership tinted inner territory ring */}
               {tile.city && (
@@ -309,7 +326,8 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
                   terrain={tile.terrain}
                   cx={x}
                   cy={y}
-                  scale={glyphScale}
+                  scale={terrainScale}
+                  variant={tileVariant(tile.q, tile.r)}
                 />
               )}
 

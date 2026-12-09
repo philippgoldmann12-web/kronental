@@ -21,7 +21,7 @@ import { FACTION_TEMPLATES, TERRAIN_CONFIG } from '../game/unitConfig';
 import { generateRandomBattlefield } from '../game/mapGenerator';
 import { ShareQRCode } from './QRCode';
 import { QuizReferenceModal } from './QuizReferenceModal';
-import { CityGlyph, TerrainGlyph } from './TerrainGlyph';
+import { CityGlyph, TerrainDefs, TerrainGlyph, terrainFill, tileVariant } from './TerrainGlyph';
 
 interface TitleScreenProps {
   playerSlots: PlayerSlotConfig[];
@@ -108,6 +108,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 className="h-52 w-full max-w-[330px] drop-shadow-[0_8px_16px_rgba(68,52,30,0.14)] sm:h-56"
                 aria-label="Vorschau der zufällig generierten Karte"
               >
+                <TerrainDefs />
                 {sortedTiles.map((tile) => {
                   const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
                   const tCfg = TERRAIN_CONFIG[tile.terrain];
@@ -126,12 +127,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       />
                       <polygon
                         points={hexPolygonPoints(x, y, hexSize - 1)}
-                        fill={tile.city ? '#C5B88E' : tCfg.topColor}
+                        fill={terrainFill(tile.terrain, Boolean(tile.city))}
                         stroke={ownerFaction ? ownerFaction.color : tCfg.borderColor}
                         strokeWidth={ownerFaction ? '1.8' : '0.7'}
                       />
                       {!tile.city ? (
-                        <TerrainGlyph terrain={tile.terrain} cx={x} cy={y} scale={0.42} />
+                        <TerrainGlyph terrain={tile.terrain} cx={x} cy={y} scale={0.42} variant={tileVariant(tile.q, tile.r)} />
                       ) : (
                         <CityGlyph
                           kind={tile.city.kind}
