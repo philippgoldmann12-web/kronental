@@ -7,7 +7,9 @@ import {
   getReachableHexes,
   getTileDefenseBonus,
 } from './combatEngine';
-import { UNIT_CONFIG } from './unitConfig';
+import { UNIT_CONFIG, UNIT_ORDER } from './unitConfig';
+
+export type PotionType = 'gift' | 'verlangsamen' | 'heilung';
 
 export type AIAction =
   | { type: 'recruit'; cityKey: string; kind: UnitKind }
@@ -15,6 +17,7 @@ export type AIAction =
   | { type: 'attack'; attackerId: string; defenderId: string }
   | { type: 'attack_city'; attackerId: string; q: number; r: number }
   | { type: 'wait'; unitId: string }
+  | { type: 'potion'; casterId: string; targetId: string; potion: PotionType }
   | { type: 'end_turn' };
 
 /* ------------------------------------------------------------------ */
@@ -46,6 +49,8 @@ export interface AIProfile {
   incomeBonus: number;
   /** Extra-Startgold. */
   startGoldBonus: number;
+  /** Erfahrungspunkte, mit denen neu rekrutierte Truppen starten (3 EP = Stufe 2). */
+  recruitXp: number;
 }
 
 export const AI_DIFFICULTIES: AIDifficulty[] = ['sehrLeicht', 'leicht', 'normal', 'schwer', 'napoleon'];
@@ -66,6 +71,7 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     recruit: 'cheap',
     incomeBonus: -2,
     startGoldBonus: -2,
+    recruitXp: 0,
   },
   leicht: {
     label: 'Leicht',
@@ -82,6 +88,7 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     recruit: 'cheap',
     incomeBonus: -1,
     startGoldBonus: 0,
+    recruitXp: 0,
   },
   normal: {
     label: 'Normal',
@@ -98,10 +105,11 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     recruit: 'balanced',
     incomeBonus: 0,
     startGoldBonus: 0,
+    recruitXp: 0,
   },
   schwer: {
     label: 'Schwer',
-    description: 'Konzentriert Angriffe, schützt Verwundete, meidet Gefahr und bekommt +2 Gold pro Runde.',
+    description: 'Konzentriert Angriffe, schützt Verwundete, +2 Gold pro Runde, neue Truppen starten auf Stufe 2.',
     mistakeChance: 0,
     idleChance: 0,
     attackThreshold: -2,
@@ -114,10 +122,11 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     recruit: 'smart',
     incomeBonus: 2,
     startGoldBonus: 4,
+    recruitXp: 3,
   },
   napoleon: {
     label: 'Napoleon',
-    description: 'Extrem schwer: spielt taktisch, rüstet stark auf und bekommt +4 Gold pro Runde.',
+    description: 'Extrem schwer: spielt taktisch, +4 Gold pro Runde, neue Truppen starten als Veteranen (Stufe 3).',
     mistakeChance: 0,
     idleChance: 0,
     attackThreshold: -3,
@@ -130,6 +139,7 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     recruit: 'smart',
     incomeBonus: 4,
     startGoldBonus: 8,
+    recruitXp: 7,
   },
 };
 
@@ -225,6 +235,60 @@ export function chooseNextAIAction(
     }
   }
 
+  // 1a. Plaque Doctor: Gift, Verlangsamen oder Heilen, wenn es sich lohnt
+  {
+    type PotionOption = { casterId: string; targetId: string; potion: PotionType; score: number };
+    const potionOptions: PotionOption[] = [];
+    for (const doc of myUnits) {
+      if (doc.kind !== 'plaquedoctor' || doc.hasAttacked) continue;
+      // Heilen: stark verwundete eigene Einheit in Reichweite 2
+      for (const ally of myUnits) {
+        if (hexDistance({ q: doc.q, r: doc.r }, { q: ally.q, r: ally.r }) > 2) continue;
+        const missing = ally.maxHp - ally.hp;
+        if (missing < 4 || ally.hp > ally.maxHp * 0.6) continue;
+        potionOptions.push({
+          casterId: doc.id,
+          targetId: ally.id,
+          potion: 'heilung',
+          score: missing * 2.2 + ally.level * 2,
+        });
+      }
+      for (const targetId of getAttackableTargetIds(doc, aliveUnits)) {
+        const target = aliveUnits.find((u) => u.id === targetId);
+        if (!target) continue;
+        // Gift: trifft alle Gegner im Umkreis 2 um das Ziel
+        const poisonable = enemies.filter(
+          (e) =>
+            hexDistance({ q: e.q, r: e.r }, { q: target.q, r: target.r }) <= 2 &&
+            !e.statusEffects.some((st) => st.type === 'poisoned' && st.roundsLeft >= 2)
+        );
+        if (poisonable.length > 0) {
+          const value = poisonable.reduce((sum, e) => sum + Math.min(6, e.hp), 0);
+          potionOptions.push({ casterId: doc.id, targetId, potion: 'gift', score: value * 1.6 });
+        }
+        // Verlangsamen: gefährliche Nahkämpfer aufhalten
+        const cfg = UNIT_CONFIG[target.kind];
+        if (cfg.range === 1 && !target.statusEffects.some((st) => st.type === 'slowed' && st.roundsLeft > 0)) {
+          potionOptions.push({
+            casterId: doc.id,
+            targetId,
+            potion: 'verlangsamen',
+            score: cfg.baseAtk * 1.2 + cfg.move * 1.5 + target.level,
+          });
+        }
+      }
+    }
+    const bestPotion = chooseWithMistakes(potionOptions, profile.mistakeChance);
+    if (bestPotion && bestPotion.score >= 8) {
+      return {
+        type: 'potion',
+        casterId: bestPotion.casterId,
+        targetId: bestPotion.targetId,
+        potion: bestPotion.potion,
+      };
+    }
+  }
+
   // 1. Angriffe auf Einheiten
   type AttackOption = { attacker: Unit; defenderId: string; score: number };
   const attackOptions: AttackOption[] = [];
@@ -298,6 +362,9 @@ export function chooseNextAIAction(
     else targetCities.push(tile);
   }
 
+  const wantsToRecruit = faction.gold >= UNIT_CONFIG.krieger.cost && myUnits.length < profile.maxUnits;
+  const defenseWeight = profile.tactical ? 1 : profile.siege ? 0.6 : 0;
+
   for (const unit of myUnits) {
     if (unit.hasMoved || unit.hasAttacked) continue;
     const reachable = Array.from(getReachableHexes(unit, tiles, aliveUnits));
@@ -306,15 +373,27 @@ export function chooseNextAIAction(
     const hpRatio = unit.hp / unit.maxHp;
     const wounded = profile.tactical && hpRatio < 0.4;
     const isRanged = UNIT_CONFIG[unit.kind].range > 1;
+    // Katapult schießt über die ganze Karte: bleibt in Deckung nahe eigener Städte
+    const isArtillery = UNIT_CONFIG[unit.kind].range >= 5;
+    const isRam = unit.kind === 'rammbock';
 
     const scoreHex = (q: number, r: number): number => {
       const tile = tiles.get(hexKey(q, r));
       if (!tile) return -999;
       let score = 0;
 
+      if (isArtillery) {
+        score -= threatAt(q, r, enemies) * 4;
+        score += getTileDefenseBonus(tile) * 3;
+        if (ownCities.length > 0) {
+          score -= Math.min(...ownCities.map((c) => hexDistance({ q, r }, { q: c.q, r: c.r }))) * 2;
+        }
+        return score + Math.random() * 0.4;
+      }
+
       // Städte einnehmen (Ziehen auf die Stadt macht Schaden bzw. erobert sie)
       if (tile.city && tile.city.owner !== factionId) {
-        score += tile.city.owner === null ? 55 : 70;
+        score += (tile.city.owner === null ? 55 : 70) * (isRam ? 1.4 : 1);
         if (tile.city.kind === 'hauptstadt') score += 20;
         if (wounded) score -= 40;
       }
@@ -333,7 +412,7 @@ export function chooseNextAIAction(
       if (targetCities.length > 0) {
         const near = Math.min(...targetCities.map((c) => hexDistance({ q, r }, { q: c.q, r: c.r })));
         const cur = Math.min(...targetCities.map((c) => hexDistance({ q: unit.q, r: unit.r }, { q: c.q, r: c.r })));
-        score += (cur - near) * (wounded ? 2 : 7.5);
+        score += (cur - near) * (wounded ? 2 : isRam ? 11 : 7.5);
       }
 
       // Auf Gegner zumarschieren (Fernkämpfer halten Abstand)
@@ -354,6 +433,19 @@ export function chooseNextAIAction(
         const near = Math.min(...ownCities.map((c) => hexDistance({ q, r }, { q: c.q, r: c.r })));
         score += (8 - near) * 4;
         if (tile.city && tile.city.owner === factionId) score += 25;
+      }
+
+      if (tile.city && tile.city.owner === factionId) {
+        const threatened = enemies.some(
+          (e) => e.owner !== null && hexDistance({ q, r }, { q: e.q, r: e.r }) <= 3
+        );
+        if (threatened && defenseWeight > 0) {
+          // Bedrohte eigene Stadt besetzen, vor allem die Hauptstadt
+          score += (tile.city.kind === 'hauptstadt' ? 45 : 20) * defenseWeight;
+        } else if (wantsToRecruit && !wounded) {
+          // Sonst eigene Städte freihalten, damit dort neue Truppen rekrutiert werden können
+          score -= 18;
+        }
       }
 
       // Gefahr meiden & Deckung nutzen
@@ -388,7 +480,11 @@ export function chooseNextAIAction(
       openOwnedCities.sort((a, b) => distToEnemy(a) - distToEnemy(b));
       const chosenCity = Math.random() < profile.mistakeChance ? pick(openOwnedCities) : openOwnedCities[0];
 
-      const kind = chooseRecruit(faction.gold, myUnits, profile);
+      const income = Math.max(1, getEmpireBonuses(tiles, factionId).goldPerTurn + profile.incomeBonus);
+      const underThreat = ownCities.some((c) =>
+        enemies.some((e) => e.owner !== null && hexDistance({ q: c.q, r: c.r }, { q: e.q, r: e.r }) <= 3)
+      );
+      const kind = chooseRecruit(faction.gold, myUnits, profile, income, underThreat, factionId);
       if (kind) {
         return { type: 'recruit', cityKey: hexKey(chosenCity.q, chosenCity.r), kind };
       }
@@ -398,41 +494,70 @@ export function chooseNextAIAction(
   return { type: 'end_turn' };
 }
 
-function chooseRecruit(gold: number, myUnits: Unit[], profile: AIProfile): UnitKind | null {
-  const affordable = (k: UnitKind) => gold >= UNIT_CONFIG[k].cost;
+/** Wunsch-Zusammensetzung der Armee (Anteile). Alle Truppentypen kommen vor. */
+const ARMY_MIX: Record<UnitKind, number> = {
+  krieger: 0.15,
+  schuetze: 0.15,
+  ritter: 0.13,
+  musketier: 0.12,
+  reiter: 0.12,
+  plaquedoctor: 0.09,
+  schwereKavallerie: 0.1,
+  katapult: 0.07,
+  rammbock: 0.07,
+};
+
+/**
+ * Wählt die nächste Truppe. Die KI spart auch auf teure Einheiten (Katapult,
+ * Rammbock, Schwere Kavallerie), solange sie nicht bedroht ist und das Sparen
+ * nicht zu lange dauert. Gibt `null` zurück, wenn sie diese Runde spart.
+ */
+function chooseRecruit(
+  gold: number,
+  myUnits: Unit[],
+  profile: AIProfile,
+  income: number,
+  underThreat: boolean,
+  factionId: FactionId
+): UnitKind | null {
+  const n = myUnits.length;
   const count = (k: UnitKind) => myUnits.filter((u) => u.kind === k).length;
+  const cost = (k: UnitKind) => UNIT_CONFIG[k].cost;
+  const maxSaveTurns = profile.recruit === 'cheap' ? 2 : 3;
+  // Erst eine Grundarmee aus sofort bezahlbaren Truppen, dann auch teure Spezialisten
+  const coreSize = profile.recruit === 'cheap' ? 2 : profile.recruit === 'balanced' ? 4 : 5;
+  const hasCore = n >= coreSize;
 
-  if (profile.recruit === 'cheap') {
-    const options: UnitKind[] = (['krieger', 'schuetze', 'reiter'] as UnitKind[]).filter(affordable);
-    return options.length > 0 ? pick(options) : null;
+  const allowed = UNIT_ORDER.filter((k) => {
+    if (k === 'katapult' || k === 'rammbock') return hasCore && !underThreat && count(k) < 1;
+    if (k === 'plaquedoctor') return n >= 2 && count(k) < 2;
+    if (k === 'schwereKavallerie') return n >= 3 && count(k) < 2;
+    return true;
+  });
+
+  // Fester Zufall je Armeegröße: der Wunsch bleibt gleich, während gespart wird
+  const noise = (k: UnitKind) => stableRandom(factionId, n, k, 'mix');
+  const deficit = (k: UnitKind) =>
+    profile.recruit === 'cheap'
+      ? noise(k) // sehr leicht: bunt gemischt, ohne Plan
+      : ARMY_MIX[k] * (n + 1) - count(k) + noise(k) * (profile.recruit === 'balanced' ? 0.5 : 0.2);
+  const byDeficit = (list: UnitKind[]) => [...list].sort((a, b) => deficit(b) - deficit(a));
+
+  if (!hasCore) {
+    return byDeficit(allowed.filter((k) => gold >= cost(k)))[0] ?? null;
   }
 
-  if (profile.recruit === 'balanced') {
-    const ranged = count('schuetze') + count('musketier');
-    if (affordable('schuetze') && ranged < Math.ceil(myUnits.length / 2)) return 'schuetze';
-    if (affordable('ritter') && count('ritter') < 2) return 'ritter';
-    if (affordable('musketier')) return 'musketier';
-    if (affordable('reiter')) return 'reiter';
-    return affordable('krieger') ? 'krieger' : null;
-  }
+  // Wunsch-Truppe: die am meisten fehlende, die in absehbarer Zeit bezahlbar ist
+  const feasible = allowed.filter((k) => cost(k) <= gold + income * maxSaveTurns);
+  const wish = byDeficit(feasible)[0];
+  if (!wish) return null;
+  if (gold >= cost(wish)) return wish;
 
-  // smart: ausgewogene Armee mit starken Einheiten, bei Reichtum auch Belagerungsgerät
-  const ranged = count('schuetze') + count('musketier') + count('katapult');
-  const melee = myUnits.length - ranged;
-  if (affordable('katapult') && count('katapult') === 0 && myUnits.length >= 5) return 'katapult';
-  if (affordable('schwereKavallerie') && count('schwereKavallerie') < 2 && myUnits.length >= 4 && gold >= 26) {
-    return 'schwereKavallerie';
-  }
-  if (ranged < melee) {
-    if (affordable('musketier')) return 'musketier';
-    // Lieber kurz sparen als einen schwachen Fernkämpfer kaufen, wenn die Armee schon groß ist
-    if (myUnits.length >= 4 && gold >= 7) return affordable('ritter') ? 'ritter' : null;
-    if (affordable('schuetze')) return 'schuetze';
-  }
-  if (affordable('ritter') && count('ritter') <= count('reiter') + 1) return 'ritter';
-  if (affordable('reiter')) return 'reiter';
-  if (myUnits.length < 3 && affordable('krieger')) return 'krieger';
-  return affordable('schuetze') ? 'schuetze' : affordable('krieger') ? 'krieger' : null;
+  // Nicht genug Gold: sparen, außer die Armee ist zu klein oder eine Stadt wird bedroht
+  const mustBuyNow = n < 3 || underThreat;
+  if (!mustBuyNow) return null;
+  const affordable = byDeficit(allowed.filter((k) => gold >= cost(k)));
+  return affordable[0] ?? null;
 }
 
 /**

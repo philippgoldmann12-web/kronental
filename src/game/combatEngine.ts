@@ -692,47 +692,41 @@ export function applyPotionEffect(
   const fx: { q: number; r: number; text: string; tone: FloatingFX['tone'] }[] = [];
   const newUnits = [...units];
 
+  // Feinde im Umkreis (inklusive des Ziels selbst), nach Abstand zum Ziel sortiert
+  const enemiesNear = (radius: number) =>
+    newUnits
+      .filter(
+        (u) =>
+          u.hp > 0 &&
+          u.owner !== attackerOwner &&
+          hexDistance({ q: u.q, r: u.r }, { q: targetQ, r: targetR }) <= radius
+      )
+      .sort(
+        (a, b) =>
+          hexDistance({ q: a.q, r: a.r }, { q: targetQ, r: targetR }) -
+          hexDistance({ q: b.q, r: b.r }, { q: targetQ, r: targetR })
+      );
+  const setEffect = (unitId: string, effect: Unit['statusEffects'][number]) => {
+    const idx = newUnits.findIndex((uu) => uu.id === unitId);
+    if (idx < 0) return;
+    const others = newUnits[idx].statusEffects.filter((s) => s.type !== effect.type);
+    newUnits[idx] = { ...newUnits[idx], statusEffects: [...others, effect] };
+  };
+
   if (potionType === 'gift') {
-    const targets = getUnitsInRange(newUnits, targetQ, targetR, 2, attackerOwner);
-    for (const t of targets) {
-      const u = newUnits.find((uu) => uu.id === t.id);
-      if (!u) continue;
-      const existing = u.statusEffects.find((s) => s.type === 'poisoned');
-      if (existing) {
-        existing.roundsLeft = 3;
-        existing.damagePerTurn = 2;
-      } else {
-        u.statusEffects.push({ type: 'poisoned', roundsLeft: 3, damagePerTurn: 2 });
-      }
-      const uIdx = newUnits.findIndex((uu) => uu.id === u.id);
-      if (uIdx >= 0) {
-        newUnits[uIdx] = { ...newUnits[uIdx], statusEffects: [...u.statusEffects] };
-      }
+    const targets = enemiesNear(2);
+    for (const u of targets) {
+      setEffect(u.id, { type: 'poisoned', roundsLeft: 3, damagePerTurn: 2 });
       fx.push({ q: u.q, r: u.r, text: 'Gift!', tone: 'damage' });
       logMessages.push(UNIT_CONFIG[u.kind].name + ' ist vergiftet!');
     }
+    if (targets.length === 0) logMessages.push('Kein Feind im Bereich!');
   } else if (potionType === 'verlangsamen') {
-    const targets = getUnitsInRange(newUnits, targetQ, targetR, 2, attackerOwner);
-    if (targets.length > 0) {
-      targets.sort((a, b) =>
-        hexDistance({ q: a.q, r: a.r }, { q: targetQ, r: targetR }) -
-        hexDistance({ q: b.q, r: b.r }, { q: targetQ, r: targetR })
-      );
-      const u = newUnits.find((uu) => uu.id === targets[0].id);
-      if (u) {
-        const existing = u.statusEffects.find((s) => s.type === 'slowed');
-        if (existing) {
-          existing.roundsLeft = 2;
-        } else {
-          u.statusEffects.push({ type: 'slowed', roundsLeft: 2 });
-        }
-        const uIdx = newUnits.findIndex((uu) => uu.id === u.id);
-        if (uIdx >= 0) {
-          newUnits[uIdx] = { ...newUnits[uIdx], statusEffects: [...u.statusEffects] };
-        }
-        fx.push({ q: u.q, r: u.r, text: 'Langsam!', tone: 'damage' });
-        logMessages.push(UNIT_CONFIG[u.kind].name + ' ist verlangsamt!');
-      }
+    const u = enemiesNear(2)[0];
+    if (u) {
+      setEffect(u.id, { type: 'slowed', roundsLeft: 2 });
+      fx.push({ q: u.q, r: u.r, text: 'Langsam!', tone: 'damage' });
+      logMessages.push(UNIT_CONFIG[u.kind].name + ' ist verlangsamt!');
     } else {
       logMessages.push('Kein Feind im Bereich!');
     }

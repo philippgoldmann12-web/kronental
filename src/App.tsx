@@ -951,7 +951,7 @@ export default function App() {
       const isTutorialRecruit =
         screen === 'tutorial' && activeTutorialStep?.actionKind === 'recruit';
 
-      const newUnit = createRecruitedUnit(
+      const recruitedUnit = createRecruitedUnit(
         kind,
         factionId,
         tile.q,
@@ -959,6 +959,11 @@ export default function App() {
         tiles,
         isTutorialRecruit // In tutorial Step 5, newly recruited archer is ready right away for Step 6!
       );
+      // Starke KI-Stufen (Napoleon) rekrutieren erfahrene Truppen
+      const recruitXp =
+        faction.controller === 'ai' ? getAIProfile(faction.aiDifficulty).recruitXp : 0;
+      const newUnit =
+        recruitXp > 0 ? awardUnitXp(recruitedUnit, recruitXp).updated : recruitedUnit;
 
       setNewlySpawnedUnitId(newUnit.id);
       window.setTimeout(() => setNewlySpawnedUnitId(null), 420);
@@ -1043,74 +1048,78 @@ export default function App() {
     [specialAbilityTarget, units, round, pushLog, pushFX, executeAttack]
   );
 
-  // Execute a potion action for Plaque Doctor
+  /**
+   * Plaque Doctor setzt eine Phiole ein (Mensch und KI).
+   * Gift/Verlangsamen zielen auf einen Feind, Heilung auf eine verwundete eigene
+   * Einheit im Umkreis 2 um das Ziel. Gibt `false` zurück, wenn nichts passiert.
+   */
+  const executePotion = useCallback(
+    (casterId: string, targetUnitId: string, potionType: 'gift' | 'verlangsamen' | 'heilung'): boolean => {
+      const caster = units.find((u) => u.id === casterId && u.hp > 0);
+      const targetUnit = units.find((u) => u.id === targetUnitId && u.hp > 0);
+      if (!caster || !targetUnit) return false;
+
+      let targetQ = targetUnit.q;
+      let targetR = targetUnit.r;
+      if (potionType === 'heilung') {
+        const injured = units
+          .filter(
+            (u) =>
+              u.owner === caster.owner &&
+              u.hp > 0 &&
+              u.hp < u.maxHp &&
+              hexDistance({ q: u.q, r: u.r }, { q: targetUnit.q, r: targetUnit.r }) <= 2
+          )
+          .sort(
+            (a, b) =>
+              hexDistance({ q: a.q, r: a.r }, { q: targetUnit.q, r: targetUnit.r }) -
+              hexDistance({ q: b.q, r: b.r }, { q: targetUnit.q, r: targetUnit.r })
+          );
+        if (injured.length === 0) return false;
+        targetQ = injured[0].q;
+        targetR = injured[0].r;
+      } else if (targetUnit.owner === caster.owner) {
+        return false;
+      }
+
+      const { units: newUnits, logMessages, fx: potionFX } = applyPotionEffect(
+        units,
+        potionType,
+        targetQ,
+        targetR,
+        caster.owner
+      );
+      setUnits(
+        newUnits.map((u) => (u.id === caster.id ? { ...u, hasMoved: true, hasAttacked: true } : u))
+      );
+      const potionName =
+        potionType === 'gift' ? 'Giftflasche' : potionType === 'verlangsamen' ? 'Verlangsamung' : 'Heilflasche';
+      if (caster.owner !== null) {
+        pushLog(`${FACTION_TEMPLATES[caster.owner].shortName}: Plaque Doctor nutzt ${potionName}.`, caster.owner, round);
+      }
+      logMessages.forEach((msg) => pushLog(msg, caster.owner, round));
+      potionFX.forEach((f) => pushFX(f.q, f.r, f.text, f.tone));
+      soundEngine.playAttack(true);
+      return true;
+    },
+    [units, pushFX, pushLog, round]
+  );
+
+  // Execute a potion action for Plaque Doctor (Spieler-Auswahl)
   const executePotionAction = useCallback(
     (potionType: 'gift' | 'verlangsamen' | 'heilung') => {
       if (!selectedUnit || !potionSelectionTarget) return;
-      const { unitId: targetUnitId, q: targetQ, r: targetR } = potionSelectionTarget;
-      const targetUnit = units.find((u) => u.id === targetUnitId);
-
-      if (potionType === 'heilung') {
-        // Heal: fully heal own unit in range 2 - find closest injured own unit
-        const ownUnits = units.filter(
-          (u) =>
-            u.owner === selectedUnit.owner &&
-            u.hp > 0 &&
-            u.hp < u.maxHp &&
-            hexDistance({ q: u.q, r: u.r }, { q: targetQ, r: targetR }) <= 2
-        );
-        if (ownUnits.length === 0) {
-          soundEngine.playHintNudge();
-          setShowPotionSelection(false);
-          return;
-        }
-        ownUnits.sort((a, b) =>
-          hexDistance({ q: a.q, r: a.r }, { q: targetQ, r: targetR }) -
-          hexDistance({ q: b.q, r: b.r }, { q: targetQ, r: targetR })
-        );
-        const healTarget = ownUnits[0];
-        const { units: newUnits, logMessages, fx: potionFX } = applyPotionEffect(
-          units,
-          potionType,
-          healTarget.q,
-          healTarget.r,
-          selectedUnit.owner
-        );
-        setUnits(newUnits);
-        logMessages.forEach((msg) => pushLog(msg, selectedUnit.owner, round));
-        potionFX.forEach((f) => pushFX(f.q, f.r, f.text, f.tone));
-      } else {
-        // Gift or Verlangsamen: target enemy
-        if (!targetUnit || targetUnit.owner === selectedUnit.owner) {
-          soundEngine.playHintNudge();
-          setShowPotionSelection(false);
-          return;
-        }
-        const { units: newUnits, logMessages, fx: potionFX } = applyPotionEffect(
-          units,
-          potionType,
-          targetQ,
-          targetR,
-          selectedUnit.owner
-        );
-        setUnits(newUnits);
-        logMessages.forEach((msg) => pushLog(msg, selectedUnit.owner, round));
-        potionFX.forEach((f) => pushFX(f.q, f.r, f.text, f.tone));
+      const ok = executePotion(selectedUnit.id, potionSelectionTarget.unitId, potionType);
+      if (!ok) {
+        soundEngine.playHintNudge();
+        setShowPotionSelection(false);
+        return;
       }
-
-      // Mark Plaque Doctor as having acted
-      setUnits((prev) =>
-        prev.map((u) =>
-          u.id === selectedUnit.id
-            ? { ...u, hasMoved: true, hasAttacked: true }
-            : u
-        )
-      );
       setShowPotionSelection(false);
       setPotionSelectionTarget(null);
       setSelectedUnitId(null);
     },
-    [selectedUnit, potionSelectionTarget, units, applyPotionEffect, pushFX, pushLog, round]
+    [selectedUnit, potionSelectionTarget, executePotion]
   );
 
   // Cycle through ready soldiers
@@ -1527,6 +1536,10 @@ export default function App() {
         executeCityAttack(action.attackerId, action.q, action.r);
       } else if (action.type === 'wait') {
         executeUnitWait(action.unitId);
+      } else if (action.type === 'potion') {
+        if (!executePotion(action.casterId, action.targetId, action.potion)) {
+          executeUnitWait(action.casterId);
+        }
       } else if (action.type === 'move') {
         executeMoveUnit(action.unitId, action.toQ, action.toR);
       } else if (action.type === 'attack') {
@@ -1551,6 +1564,7 @@ export default function App() {
     executeRecruit,
     executeCityAttack,
     executeUnitWait,
+    executePotion,
     round,
     handleEndTurn,
   ]);
