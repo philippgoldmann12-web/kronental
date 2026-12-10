@@ -25,6 +25,7 @@ import {
   Unit,
   UnitKind,
   AIDifficulty,
+  UpgradeStat,
 } from './types/game';
 import { getNeighbors, hexKey, hexDistance } from './game/hexMath';
 import {
@@ -44,6 +45,7 @@ import {
   calculateCombatPreview,
   createRecruitedUnit,
   getAttackableTargetIds,
+  getEffectiveUnitStats,
   getEmpireBonuses,
   getReachableHexes,
   isUnitSlowed,
@@ -52,8 +54,10 @@ import {
   canUseSpecialAbility,
   executeSpecialAbility,
   decrementSpecialAbilityCooldowns,
+  applyUnitUpgrade,
+  UPGRADE_AMOUNT,
 } from './game/combatEngine';
-import { chooseNextAIAction, getAIProfile } from './game/aiEngine';
+import { chooseAIUpgrade, chooseNextAIAction, getAIProfile } from './game/aiEngine';
 import {
   createTutorialBattlefield,
   createTutorialScoutUnit,
@@ -74,6 +78,7 @@ import { PotionSelectionModal } from './components/PotionSelectionModal';
 import { HistoryQuizModal } from './components/HistoryQuizModal';
 import { SpecialAbilityModal } from './components/SpecialAbilityModal';
 import { QuizChoiceModal } from './components/QuizChoiceModal';
+import { LevelUpChoiceModal } from './components/LevelUpChoiceModal';
 
 const STORAGE_TUTORIAL_KEY = 'kronental_war_tutorial_done_v1';
 
@@ -375,6 +380,54 @@ export default function App() {
       ? activeTutorialStep?.actionKind !== 'complete'
       : screen === 'battle' && activeFaction.controller === 'human');
 
+  // Truppe, die nach einem Stufenaufstieg noch einen Bonus wählen darf
+  // (erscheint erst, wenn kein anderes Fenster offen ist).
+  const levelUpUnit = useMemo(() => {
+    if (!isHumanTurnInteractive) return null;
+    if (
+      pendingHistoryQuestion ||
+      showPotionSelection ||
+      showSpecialAbilityModal ||
+      showQuizModalOpen ||
+      showQuizChoiceModal ||
+      rulesOpen
+    ) {
+      return null;
+    }
+    return (
+      units.find((u) => u.hp > 0 && u.owner === activeFaction.id && (u.pendingUpgrades ?? 0) > 0) ?? null
+    );
+  }, [
+    isHumanTurnInteractive,
+    pendingHistoryQuestion,
+    showPotionSelection,
+    showSpecialAbilityModal,
+    showQuizModalOpen,
+    showQuizChoiceModal,
+    rulesOpen,
+    units,
+    activeFaction.id,
+  ]);
+
+  const handleChooseUpgrade = useCallback(
+    (unitId: string, stat: UpgradeStat) => {
+      const unit = units.find((u) => u.id === unitId);
+      if (!unit) return;
+      const label = stat === 'hp' ? 'Leben' : stat === 'atk' ? 'Angriff' : 'Verteidigung';
+      setUnits((prev) => prev.map((u) => (u.id === unitId ? applyUnitUpgrade(u, stat) : u)));
+      soundEngine.playLevelUp();
+      pushFX(unit.q, unit.r, `+${UPGRADE_AMOUNT} ${label}`, 'levelup');
+      if (unit.owner !== null) {
+        pushLog(
+          `${UNIT_CONFIG[unit.kind].name} (Stufe ${unit.level}) wählt +${UPGRADE_AMOUNT} ${label}.`,
+          unit.owner,
+          round
+        );
+      }
+    },
+    [units, pushFX, pushLog, round]
+  );
+
   const reachableHexes = useMemo(() => {
     if (
       !isHumanTurnInteractive ||
@@ -500,8 +553,7 @@ export default function App() {
       // Attack city when marching onto it - deal damage based on unit ATK
       if (destTile.city && destTile.city.owner !== unit.owner && unit.owner !== null) {
         const cityCfg = CITY_CONFIG[destTile.city.kind];
-        const empire = getEmpireBonuses(tiles, unit.owner);
-        const cityDamage = Math.max(1, UNIT_CONFIG[unit.kind].baseAtk + empire.bonusAtk);
+        const cityDamage = Math.max(1, getEffectiveUnitStats(unit, tiles).atk);
 
         nextTiles = new Map(tiles);
         const newCityHp = Math.max(0, destTile.city.hp - cityDamage);
@@ -1213,8 +1265,7 @@ export default function App() {
       if (tile.city.owner === attacker.owner || attacker.hasAttacked) return;
 
       const cityCfg = CITY_CONFIG[tile.city.kind];
-      const empire = getEmpireBonuses(tiles, attacker.owner);
-      const cityDamage = Math.max(1, UNIT_CONFIG[attacker.kind].baseAtk + empire.bonusAtk);
+      const cityDamage = Math.max(1, getEffectiveUnitStats(attacker, tiles).atk);
 
       const nextTiles = new Map(tiles);
       const newCityHp = Math.max(0, tile.city.hp - cityDamage);
@@ -1465,6 +1516,17 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'battle' || winner || handoffState) return;
     if (activeFaction.controller !== 'ai' || activeFaction.eliminated) return;
+
+    // Offene Stufenboni der KI sofort vergeben
+    const upgradeUnit = units.find(
+      (u) => u.hp > 0 && u.owner === activeFaction.id && (u.pendingUpgrades ?? 0) > 0
+    );
+    if (upgradeUnit) {
+      setUnits((prev) =>
+        prev.map((u) => (u.id === upgradeUnit.id ? applyUnitUpgrade(u, chooseAIUpgrade(u)) : u))
+      );
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       const action = chooseNextAIAction(activeFaction, tiles, units, round);
@@ -1857,6 +1919,15 @@ export default function App() {
           setHandoffState(null);
         }}
       />
+
+      {/* Stufenaufstieg: Bonus wählen */}
+      {levelUpUnit && (
+        <LevelUpChoiceModal
+          unit={levelUpUnit}
+          tiles={tiles}
+          onChoose={(stat) => handleChooseUpgrade(levelUpUnit.id, stat)}
+        />
+      )}
 
       {/* History Question Modal (pauses game when a historical city is captured) */}
       {pendingHistoryQuestion && (

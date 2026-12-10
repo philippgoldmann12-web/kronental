@@ -206,6 +206,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({
             Soldaten erhalten <strong>+2 EP</strong> pro Angriff, <strong>+4 EP</strong> für
             einen Sieg über einen Feind und <strong>+2 EP</strong> beim Erobern einer Stadt.
             Jeder Stufenaufstieg heilt den Soldaten sofort und stärkt seine Werte dauerhaft!
+            Zusätzlich wählst du bei jedem Aufstieg <strong>+2 Leben</strong>,{' '}
+            <strong>+2 Angriff</strong> oder <strong>+2 Verteidigung</strong>.
           </p>
           <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {LEVEL_TIERS.map((tier) => (

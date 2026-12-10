@@ -1,4 +1,4 @@
-import { AIDifficulty, FactionId, FactionState, MapTile, Unit, UnitKind } from '../types/game';
+import { AIDifficulty, FactionId, FactionState, MapTile, Unit, UnitKind, UpgradeStat } from '../types/game';
 import { hexDistance, hexKey, parseHexKey } from './hexMath';
 import {
   calculateCombatPreview,
@@ -440,4 +440,18 @@ function chooseRecruit(gold: number, myUnits: Unit[], profile: AIProfile): UnitK
   if (affordable('reiter')) return 'reiter';
   if (myUnits.length < 3 && affordable('krieger')) return 'krieger';
   return affordable('schuetze') ? 'schuetze' : affordable('krieger') ? 'krieger' : null;
+}
+
+/**
+ * Welchen Stufenbonus wählt die KI? Fernkämpfer setzen vor allem auf Angriff,
+ * Nahkämpfer wechseln zwischen Angriff, Verteidigung und Leben; stark
+ * verwundete Einheiten nehmen Leben (heilt sofort +2).
+ */
+export function chooseAIUpgrade(unit: Unit): UpgradeStat {
+  const ups = unit.upgrades ?? { hp: 0, atk: 0, def: 0 };
+  const total = ups.hp + ups.atk + ups.def;
+  if (unit.hp < unit.maxHp * 0.35) return 'hp';
+  const order: UpgradeStat[] =
+    UNIT_CONFIG[unit.kind].range > 1 ? ['atk', 'atk', 'hp'] : ['atk', 'def', 'hp'];
+  return order[total % order.length];
 }

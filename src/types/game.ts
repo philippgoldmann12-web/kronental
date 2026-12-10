@@ -81,6 +81,18 @@ export interface Unit {
   hasAttacked: boolean;
   statusEffects: StatusEffect[];
   specialAbilityCooldown: number; // 0 = ready, 3 = must wait 3 turns
+  /** Gewählte Stufenboni (Anzahl je Wert, jeweils +2). */
+  upgrades?: UnitUpgrades;
+  /** Noch nicht gewählte Stufenboni. */
+  pendingUpgrades?: number;
+}
+
+export type UpgradeStat = 'hp' | 'atk' | 'def';
+
+export interface UnitUpgrades {
+  hp: number;
+  atk: number;
+  def: number;
 }
 
 export type AIDifficulty = 'sehrLeicht' | 'leicht' | 'normal' | 'schwer' | 'napoleon';

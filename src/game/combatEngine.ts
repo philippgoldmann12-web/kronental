@@ -6,6 +6,7 @@ import {
   MapTile,
   Unit,
   UnitKind,
+  UpgradeStat,
 } from '../types/game';
 import { getNeighbors, hexDistance, hexKey, parseHexKey } from './hexMath';
 import { CITY_CONFIG, UNIT_CONFIG, TERRAIN_CONFIG, LEVEL_TIERS, getLevelTier } from './unitConfig';
@@ -59,6 +60,27 @@ export function getEmpireBonuses(
   return bonuses;
 }
 
+/** Jeder gewählte Stufenbonus gibt +2 auf den gewählten Wert. */
+export const UPGRADE_AMOUNT = 2;
+
+export function getUnitUpgrades(unit: Unit): { hp: number; atk: number; def: number } {
+  return unit.upgrades ?? { hp: 0, atk: 0, def: 0 };
+}
+
+/** Wendet einen gewählten Stufenbonus an (+2 Leben, Angriff oder Verteidigung). */
+export function applyUnitUpgrade(unit: Unit, stat: UpgradeStat): Unit {
+  if ((unit.pendingUpgrades ?? 0) <= 0) return unit;
+  const ups = getUnitUpgrades(unit);
+  const next = { ...ups, [stat]: ups[stat] + 1 };
+  return {
+    ...unit,
+    upgrades: next,
+    pendingUpgrades: (unit.pendingUpgrades ?? 0) - 1,
+    maxHp: stat === 'hp' ? unit.maxHp + UPGRADE_AMOUNT : unit.maxHp,
+    hp: stat === 'hp' && unit.hp > 0 ? unit.hp + UPGRADE_AMOUNT : unit.hp,
+  };
+}
+
 export interface EffectiveUnitStats {
   atk: number;
   def: number;
@@ -75,13 +97,14 @@ export function getEffectiveUnitStats(
   const base = UNIT_CONFIG[unit.kind];
   const tier = getLevelTier(unit.level);
   const empire = getEmpireBonuses(tiles, unit.owner);
+  const ups = getUnitUpgrades(unit);
 
   return {
-    atk: base.baseAtk + tier.bonusAtk + empire.bonusAtk,
-    def: base.baseDef + tier.bonusDef + empire.bonusDef,
+    atk: base.baseAtk + tier.bonusAtk + empire.bonusAtk + ups.atk * UPGRADE_AMOUNT,
+    def: base.baseDef + tier.bonusDef + empire.bonusDef + ups.def * UPGRADE_AMOUNT,
     move: base.move,
     range: base.range,
-    maxHp: base.baseHp + tier.bonusMaxHp,
+    maxHp: base.baseHp + tier.bonusMaxHp + ups.hp * UPGRADE_AMOUNT,
     levelTitle: tier.title,
   };
 }
@@ -248,7 +271,7 @@ export function awardUnitXp(
 
   const leveledUp = newLevel > unit.level;
   const baseHp = UNIT_CONFIG[unit.kind].baseHp;
-  const newMaxHp = baseHp + getLevelTier(newLevel).bonusMaxHp;
+  const newMaxHp = baseHp + getLevelTier(newLevel).bonusMaxHp + getUnitUpgrades(unit).hp * UPGRADE_AMOUNT;
   const hpIncrease = newMaxHp - unit.maxHp;
   const newHp = leveledUp
     ? Math.min(newMaxHp, unit.hp + hpIncrease + extraHeal)
@@ -261,6 +284,7 @@ export function awardUnitXp(
       level: newLevel,
       maxHp: newMaxHp,
       hp: newHp,
+      pendingUpgrades: (unit.pendingUpgrades ?? 0) + (newLevel - unit.level),
     },
     leveledUp,
     newLevel,
