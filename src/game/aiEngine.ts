@@ -2,6 +2,7 @@ import { AIDifficulty, FactionId, FactionState, MapTile, Unit, UnitKind, Upgrade
 import { hexDistance, hexKey, parseHexKey } from './hexMath';
 import {
   calculateCombatPreview,
+  CITY_ASSAULT_BONUS,
   getAttackableTargetIds,
   getEmpireBonuses,
   getReachableHexes,
@@ -328,7 +329,7 @@ export function chooseNextAIAction(
     for (const unit of myUnits) {
       if (unit.hasAttacked) continue;
       const range = UNIT_CONFIG[unit.kind].range;
-      const damage = Math.max(1, UNIT_CONFIG[unit.kind].baseAtk + bonusAtk);
+      const damage = Math.max(1, UNIT_CONFIG[unit.kind].baseAtk + bonusAtk + (CITY_ASSAULT_BONUS[unit.kind] ?? 0));
       for (const tile of tiles.values()) {
         if (!tile.city || tile.city.owner === factionId) continue;
         const standingOn = unit.q === tile.q && unit.r === tile.r;
@@ -496,15 +497,19 @@ export function chooseNextAIAction(
 
 /** Wunsch-Zusammensetzung der Armee (Anteile). Alle Truppentypen kommen vor. */
 const ARMY_MIX: Record<UnitKind, number> = {
-  krieger: 0.15,
-  schuetze: 0.15,
-  ritter: 0.13,
-  musketier: 0.12,
-  reiter: 0.12,
-  plaquedoctor: 0.09,
-  schwereKavallerie: 0.1,
-  katapult: 0.07,
-  rammbock: 0.07,
+  sansculotte: 0.07,
+  krieger: 0.1,
+  schuetze: 0.1,
+  tirailleur: 0.09,
+  ritter: 0.1,
+  reiter: 0.09,
+  musketier: 0.09,
+  grenadier: 0.09,
+  plaquedoctor: 0.07,
+  kanone: 0.07,
+  schwereKavallerie: 0.07,
+  katapult: 0.05,
+  rammbock: 0.05,
 };
 
 /**
@@ -532,6 +537,8 @@ function chooseRecruit(
     if (k === 'katapult' || k === 'rammbock') return hasCore && !underThreat && count(k) < 1;
     if (k === 'plaquedoctor') return n >= 2 && count(k) < 2;
     if (k === 'schwereKavallerie') return n >= 3 && count(k) < 2;
+    if (k === 'kanone') return n >= 3 && count(k) < 2;
+    if (k === 'grenadier') return n >= 2;
     return true;
   });
 

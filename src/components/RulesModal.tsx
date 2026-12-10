@@ -163,7 +163,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
         <div className="mt-5">
           <h3 className="font-display flex items-center gap-1.5 text-sm font-bold text-[#2B231B]">
             <Swords className="h-4 w-4 text-[#B83928]" />
-            Die 5 Truppenklassen
+            Die Truppenklassen
           </h3>
           <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
             {UNIT_ORDER.map((kind, i) => {
@@ -190,6 +190,11 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                   <p className="mt-1 text-xs leading-snug text-[#635544]">
                     {cfg.description}
                   </p>
+                  {cfg.history && (
+                    <p className="mt-1.5 border-t border-[#E3D6BE] pt-1.5 text-[11px] italic leading-snug text-[#7A5A2E]">
+                      <strong className="not-italic">Geschichte:</strong> {cfg.history}
+                    </p>
+                  )}
                 </div>
               );
             })}

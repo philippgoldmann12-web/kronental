@@ -2,7 +2,7 @@ export type TerrainKind = 'ebene' | 'wald' | 'huegel' | 'gebirge' | 'wasser';
 
 export type CityKind = 'hauptstadt' | 'handel' | 'schmiede' | 'festung' | 'kaserne';
 
-export type UnitKind = 'krieger' | 'schuetze' | 'ritter' | 'musketier' | 'reiter' | 'plaquedoctor' | 'schwereKavallerie' | 'katapult' | 'rammbock';
+export type UnitKind = 'krieger' | 'schuetze' | 'ritter' | 'musketier' | 'reiter' | 'plaquedoctor' | 'schwereKavallerie' | 'katapult' | 'rammbock' | 'sansculotte' | 'grenadier' | 'tirailleur' | 'kanone';
 
 export type FactionId = 0 | 1 | 2 | 3;
 

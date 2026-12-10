@@ -171,6 +171,8 @@ export interface UnitClassConfig {
   move: number;
   range: number;
   description: string;
+  /** Kurzer Geschichtstext (wird in den Spielregeln angezeigt). */
+  history?: string;
 }
 
 export const UNIT_CONFIG: Record<UnitKind, UnitClassConfig> = {
@@ -282,9 +284,68 @@ export const UNIT_CONFIG: Record<UnitKind, UnitClassConfig> = {
     range: 1,
     description: 'Ramme: Zerstörerisch gegen Städte (20 Schaden), schwach gegen Truppen (5 Schaden).',
   },
+  sansculotte: {
+    id: 'sansculotte',
+    name: 'Sansculotte',
+    role: 'Volksmiliz',
+    cost: 3,
+    baseHp: 8,
+    baseAtk: 3,
+    baseDef: 1,
+    move: 2,
+    range: 1,
+    description: 'Billigste Truppe. Verteidigt eigene Städte entschlossen: +2 Verteidigung in eigenen Städten.',
+    history:
+      '„Sans-culottes“ („ohne Kniebundhosen“) nannte man die einfachen Handwerker und Arbeiter von Paris. 1793 rief die Republik mit der „Levée en masse“ alle jungen Männer zu den Waffen.',
+  },
+  grenadier: {
+    id: 'grenadier',
+    name: 'Grenadier',
+    role: 'Elite-Infanterie',
+    cost: 9,
+    baseHp: 13,
+    baseAtk: 5,
+    baseDef: 3,
+    move: 2,
+    range: 1,
+    description: 'Zähe Sturmtruppe mit Bärenfellmütze. Macht +3 Schaden gegen Städte.',
+    history:
+      'Grenadiere waren die größten und erfahrensten Soldaten eines Regiments. Früher warfen sie Handgranaten, zur Zeit der Revolution führten sie die Sturmangriffe an.',
+  },
+  tirailleur: {
+    id: 'tirailleur',
+    name: 'Tirailleur',
+    role: 'Plänkler (Reichweite 2)',
+    cost: 6,
+    baseHp: 8,
+    baseAtk: 4,
+    baseDef: 1,
+    move: 3,
+    range: 2,
+    description: 'Schneller Schütze, der Deckung nutzt: +2 Verteidigung im Wald.',
+    history:
+      'Die Revolutionsarmee schickte Tirailleure („Plänkler“) in lockerer Ordnung vor ihre Linien. Sie schossen aus der Deckung von Bäumen und Hecken – eine neue Taktik gegen die starren Reihen der Monarchien.',
+  },
+  kanone: {
+    id: 'kanone',
+    name: 'Feldkanone',
+    role: 'Artillerie (Reichweite 3)',
+    cost: 13,
+    baseHp: 10,
+    baseAtk: 7,
+    baseDef: 0,
+    move: 1,
+    range: 3,
+    description: 'Starker Beschuss aus 3 Feldern, aber langsam. Wehrt sich nicht: kein Gegenschlag, wenn sie angegriffen wird.',
+    history:
+      'In der Kanonade von Valmy (20. September 1792) hielt die französische Artillerie die preußische Armee auf – der erste große Sieg der Revolution. Auch Napoleon begann als Artillerieoffizier.',
+  },
 };
 
-export const UNIT_ORDER: UnitKind[] = ['krieger', 'schuetze', 'ritter', 'musketier', 'reiter', 'plaquedoctor', 'schwereKavallerie', 'katapult', 'rammbock'];
+export const UNIT_ORDER: UnitKind[] = [
+  'sansculotte', 'krieger', 'schuetze', 'tirailleur', 'ritter', 'reiter', 'musketier', 'grenadier',
+  'plaquedoctor', 'kanone', 'schwereKavallerie', 'katapult', 'rammbock',
+];
 
 export interface LevelTier {
   level: number;

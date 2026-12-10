@@ -43,9 +43,9 @@ import { HISTORY_QUIZ_QUESTIONS } from './game/historyQuestions';
 import {
   awardUnitXp,
   calculateCombatPreview,
+  getCityAttackDamage,
   createRecruitedUnit,
   getAttackableTargetIds,
-  getEffectiveUnitStats,
   getEmpireBonuses,
   getReachableHexes,
   isUnitSlowed,
@@ -553,7 +553,7 @@ export default function App() {
       // Attack city when marching onto it - deal damage based on unit ATK
       if (destTile.city && destTile.city.owner !== unit.owner && unit.owner !== null) {
         const cityCfg = CITY_CONFIG[destTile.city.kind];
-        const cityDamage = Math.max(1, getEffectiveUnitStats(unit, tiles).atk);
+        const cityDamage = getCityAttackDamage(unit, tiles);
 
         nextTiles = new Map(tiles);
         const newCityHp = Math.max(0, destTile.city.hp - cityDamage);
@@ -1274,7 +1274,7 @@ export default function App() {
       if (tile.city.owner === attacker.owner || attacker.hasAttacked) return;
 
       const cityCfg = CITY_CONFIG[tile.city.kind];
-      const cityDamage = Math.max(1, getEffectiveUnitStats(attacker, tiles).atk);
+      const cityDamage = getCityAttackDamage(attacker, tiles);
 
       const nextTiles = new Map(tiles);
       const newCityHp = Math.max(0, tile.city.hp - cityDamage);

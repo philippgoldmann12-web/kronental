@@ -109,6 +109,27 @@ export function getEffectiveUnitStats(
   };
 }
 
+/** Zusatzschaden gegen Städte (Grenadiere stürmen Städte). */
+export const CITY_ASSAULT_BONUS: Partial<Record<UnitKind, number>> = { grenadier: 3 };
+
+/** Schaden, den eine Einheit einer Stadt zufügt. */
+export function getCityAttackDamage(unit: Unit, tiles: Map<string, MapTile>): number {
+  return Math.max(1, getEffectiveUnitStats(unit, tiles).atk + (CITY_ASSAULT_BONUS[unit.kind] ?? 0));
+}
+
+/** Truppen-Eigenschaften auf bestimmten Feldern (Tirailleur im Wald, Sansculotte in eigener Stadt). */
+export function getUnitTerrainBonus(unit: Unit, tile: MapTile | undefined): number {
+  if (!tile) return 0;
+  if (unit.kind === 'tirailleur' && tile.terrain === 'wald') return 2;
+  if (unit.kind === 'sansculotte' && tile.city && tile.city.owner === unit.owner) return 2;
+  return 0;
+}
+
+/** Einheiten, die keinen Gegenschlag ausführen können. */
+export function canUnitCounter(unit: Unit): boolean {
+  return unit.kind !== 'kanone';
+}
+
 export function getTileDefenseBonus(tile: MapTile | undefined): number {
   if (!tile) return 0;
   const terrainDef = TERRAIN_CONFIG[tile.terrain].defenseBonus;
@@ -202,8 +223,8 @@ export function calculateCombatPreview(
   const atkTile = tiles.get(hexKey(attacker.q, attacker.r));
   const defTile = tiles.get(hexKey(defender.q, defender.r));
 
-  const attackerTerrainDef = getTileDefenseBonus(atkTile);
-  const defenderTerrainDef = getTileDefenseBonus(defTile);
+  const attackerTerrainDef = getTileDefenseBonus(atkTile) + getUnitTerrainBonus(attacker, atkTile);
+  const defenderTerrainDef = getTileDefenseBonus(defTile) + getUnitTerrainBonus(defender, defTile);
 
   const rawAttack = atkStats.atk * 1.55 - (defStats.def + defenderTerrainDef) * 0.65;
   const damageToDefender = Math.max(2, Math.round(rawAttack));
@@ -212,7 +233,7 @@ export function calculateCombatPreview(
 
   const dist = hexDistance({ q: attacker.q, r: attacker.r }, { q: defender.q, r: defender.r });
   const defRange = UNIT_CONFIG[defender.kind].range;
-  const canCounter = !defenderDies && dist <= defRange;
+  const canCounter = !defenderDies && dist <= defRange && canUnitCounter(defender);
 
   let damageToAttacker = 0;
   if (canCounter) {
@@ -454,6 +475,34 @@ export function getSpecialAbilityInfo(kind: UnitKind): SpecialAbilityInfo {
       range: 1,
       cooldown: 2,
     },
+    sansculotte: {
+      kind: 'sansculotte',
+      name: 'Ça ira!',
+      description: 'Revolutionslied: Ziel nimmt 2x Schaden',
+      range: 1,
+      cooldown: 2,
+    },
+    grenadier: {
+      kind: 'grenadier',
+      name: 'Granatwurf',
+      description: 'Ziel 2x Schaden, angrenzende Feinde voller Schaden',
+      range: 1,
+      cooldown: 2,
+    },
+    tirailleur: {
+      kind: 'tirailleur',
+      name: 'Gezielter Schuss',
+      description: 'Ziel nimmt 3x Schaden',
+      range: 2,
+      cooldown: 2,
+    },
+    kanone: {
+      kind: 'kanone',
+      name: 'Kartätschen',
+      description: 'Ziel 2x Schaden, angrenzende Feinde voller Schaden',
+      range: 3,
+      cooldown: 2,
+    },
   };
   return abilities[kind];
 }
@@ -629,6 +678,31 @@ export function executeSpecialAbility(
     }
   }
 
+
+  // Neue Revolutionstruppen: Ziel mehrfacher Schaden, teils Flächenschaden
+  const REVOLUTION_SPECIALS: Partial<Record<UnitKind, { main: number; splash: number; label: string }>> = {
+    sansculotte: { main: 2, splash: 0, label: 'Ça ira!' },
+    grenadier: { main: 2, splash: 1, label: 'Granate!' },
+    tirailleur: { main: 3, splash: 0, label: 'Gezielt!' },
+    kanone: { main: 2, splash: 1, label: 'Kartätsche!' },
+  };
+  const revo = REVOLUTION_SPECIALS[attacker.kind];
+  if (revo) {
+    const hit = (u: Unit, dmg: number) => {
+      const uIdx = newUnits.findIndex((uu) => uu.id === u.id);
+      if (uIdx < 0) return;
+      newUnits[uIdx] = { ...newUnits[uIdx], hp: Math.max(0, newUnits[uIdx].hp - dmg) };
+      fx.push({ q: u.q, r: u.r, text: '-' + dmg + ' (' + revo.label + ')', tone: 'damage' });
+      logMessages.push(UNIT_CONFIG[u.kind].name + ' erhält ' + dmg + ' Schaden durch ' + info.name + '!');
+    };
+    const target = newUnits.find((u) => u.q === targetQ && u.r === targetR && u.hp > 0 && u.owner !== attacker.owner);
+    if (target) hit(target, atk * revo.main);
+    if (revo.splash > 0) {
+      for (const u of getUnitsInRange(newUnits, targetQ, targetR, 1, attacker.owner)) {
+        if (u.id !== attacker.id) hit(u, atk * revo.splash);
+      }
+    }
+  }
 
   // Katapult: Totaler Beschuss - alle feindlichen Einheiten auf der Karte nehmen vollen Schaden
   if (attacker.kind === 'katapult') {

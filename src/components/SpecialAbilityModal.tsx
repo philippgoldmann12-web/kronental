@@ -57,6 +57,30 @@ const abilityInfo: Record<UnitKind, { name: string; description: string; color: 
     color: '#795548',
     icon: <Sword className="h-5 w-5" />,
   },
+  sansculotte: {
+    name: 'Ça ira!',
+    description: 'Mit dem Revolutionslied zum Angriff: Ziel nimmt 2x Schaden',
+    color: '#C0392B',
+    icon: <Sword className="h-5 w-5" />,
+  },
+  grenadier: {
+    name: 'Granatwurf',
+    description: 'Ziel 2x Schaden, angrenzende Feinde voller Schaden',
+    color: '#5D4037',
+    icon: <Sword className="h-5 w-5" />,
+  },
+  tirailleur: {
+    name: 'Gezielter Schuss',
+    description: 'Aus der Deckung: Ziel nimmt 3x Schaden',
+    color: '#2E7D32',
+    icon: <Sword className="h-5 w-5" />,
+  },
+  kanone: {
+    name: 'Kartätschen',
+    description: 'Ziel 2x Schaden, angrenzende Feinde voller Schaden',
+    color: '#8D6E2F',
+    icon: <Sword className="h-5 w-5" />,
+  },
 };
 
 export const SpecialAbilityModal: React.FC<SpecialAbilityModalProps> = ({

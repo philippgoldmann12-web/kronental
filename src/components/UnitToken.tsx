@@ -226,6 +226,102 @@ export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
     );
   }
 
+  // Sansculotte (rote Jakobinermütze mit Kokarde, Pike)
+  if (kind === 'sansculotte') {
+    return (
+      <g>
+        {/* Pike */}
+        <line x1="7.5" y1="10" x2="7.5" y2="-9" stroke="#E7BD7E" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M 7.5 -14 L 9.6 -9.2 L 7.5 -8.2 L 5.4 -9.2 Z" fill="#E6EAEE" stroke="#2B231B" strokeWidth="0.6" strokeLinejoin="round" />
+        {/* Phrygische Mütze, Spitze nach vorn gekippt */}
+        <path
+          d="M -9.5 5 Q -10.5 -3 -6 -7.5 Q -1 -11.5 4 -8.5 Q 5.6 -7.4 5 -4.6 Q 2.6 -6.4 1.2 -4 L 2.6 5 Z"
+          fill="#D0402E"
+          stroke="#FFF4DE"
+          strokeWidth="0.9"
+          strokeLinejoin="round"
+        />
+        <path d="M -6.6 -5 Q -3.4 -8 0.4 -7.6" stroke="#8F2216" strokeWidth="0.8" fill="none" />
+        <rect x="-10" y="3" width="13.4" height="3.2" rx="1" fill="#FFF4DE" stroke="#5E140C" strokeWidth="0.6" />
+        {/* Kokarde blau-weiß-rot */}
+        <circle cx="-5" cy="-0.6" r="2.2" fill="#1F4E9A" />
+        <circle cx="-5" cy="-0.6" r="1.45" fill="#FFFFFF" />
+        <circle cx="-5" cy="-0.6" r="0.7" fill="#C0392B" />
+      </g>
+    );
+  }
+
+  // Grenadier (Bärenfellmütze mit Messingschild, Granate)
+  if (kind === 'grenadier') {
+    return (
+      <g>
+        {/* Bärenfellmütze */}
+        <path
+          d="M -8.4 5 L -8.8 -3.6 Q -8.4 -11.6 -2.2 -12 Q 4 -11.6 4.4 -3.6 L 4 5 Z"
+          fill="#2B231B"
+          stroke="#FFF4DE"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+        />
+        <path d="M -6.4 -8.6 Q -3 -10.2 0.6 -9 M -7.2 -4.8 Q -2.6 -6.6 2.4 -5.2" stroke="#5A4A38" strokeWidth="0.7" fill="none" />
+        {/* Roter Federbusch */}
+        <path d="M 2.6 -10.4 Q 6.6 -13 6 -5.6 Q 4.4 -7.6 3.2 -7.4 Z" fill="#D0402E" stroke="#5E140C" strokeWidth="0.5" />
+        {/* Messingschild */}
+        <path d="M -6.6 0 L 2.2 0 L 2.2 3.4 Q -2.2 5.4 -6.6 3.4 Z" fill="#E0A526" stroke="#7D520A" strokeWidth="0.6" />
+        <circle cx="-2.2" cy="1.8" r="0.9" fill="#FFF4DE" />
+        {/* Granate mit brennender Lunte */}
+        <circle cx="7.2" cy="5.6" r="3.6" fill="#3B3B3B" stroke="#FFF4DE" strokeWidth="0.7" />
+        <circle cx="6.1" cy="4.5" r="0.9" fill="#7A7A7A" />
+        <rect x="6.3" y="1.2" width="1.8" height="1.3" fill="#9A9A9A" />
+        <path d="M 7.2 1.2 Q 8 -0.8 9.6 -1.4" stroke="#E7BD7E" strokeWidth="0.8" fill="none" />
+        <circle cx="9.9" cy="-1.7" r="1.2" fill="#F8D264" />
+        <circle cx="9.9" cy="-1.7" r="0.5" fill="#FFFFFF" />
+      </g>
+    );
+  }
+
+  // Tirailleur (Tschako mit grünem Pompon, Gewehr im Anschlag, Blatt als Deckung)
+  if (kind === 'tirailleur') {
+    return (
+      <g>
+        {/* Blätter (Deckung) */}
+        <path d="M -11 -2 Q -13 -8.6 -7.6 -10.8 Q -6.6 -5.4 -11 -2 Z" fill="#6FAF78" stroke="#2E5635" strokeWidth="0.6" />
+        <path d="M -11 -2 Q -9.6 -6 -8.4 -9.4" stroke="#2E5635" strokeWidth="0.5" fill="none" />
+        {/* Tschako */}
+        <path d="M -5 -0.6 L -6 -9.6 L 3.4 -9.6 L 2.4 -0.6 Z" fill="#2B231B" stroke="#FFF4DE" strokeWidth="0.7" strokeLinejoin="round" />
+        <path d="M -5.6 -6.8 L 2.8 -6.8" stroke="#E0A526" strokeWidth="0.9" />
+        <path d="M -6.8 -0.6 Q -1.4 1.8 4.6 -0.6 L 4.2 0.8 Q -1.4 3 -6.8 0.8 Z" fill="#14100B" />
+        <circle cx="-1.3" cy="-11.4" r="2.3" fill="#3E9E5A" stroke="#1B5230" strokeWidth="0.6" />
+        {/* Gewehr im Anschlag */}
+        <line x1="-10" y1="7" x2="-2.6" y2="5.4" stroke="#8A5A2B" strokeWidth="3" strokeLinecap="round" />
+        <line x1="-3.4" y1="5.6" x2="11" y2="2.6" stroke="#DCE1E6" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="11.6" cy="2.4" r="1" fill="#FFF4DE" opacity="0.8" />
+      </g>
+    );
+  }
+
+  // Feldkanone (Bronzerohr auf Lafette, Rad, Kugeln)
+  if (kind === 'kanone') {
+    return (
+      <g>
+        {/* Lafette */}
+        <path d="M -11 8.4 L -2 2.4 L 2 4.4 L -8 10 Z" fill="#A8743F" stroke="#4B2E14" strokeWidth="0.8" strokeLinejoin="round" />
+        {/* Bronzerohr */}
+        <path d="M -6.4 0.4 L 9 -7 L 10.6 -3.8 L -4.4 4 Z" fill="#D4A24C" stroke="#5A3D12" strokeWidth="0.9" strokeLinejoin="round" />
+        <path d="M -0.6 -2.2 L 1.2 1.2 M 5 -5 L 6.6 -1.8" stroke="#8C6420" strokeWidth="0.8" />
+        <ellipse cx="9.8" cy="-5.4" rx="1.1" ry="1.9" transform="rotate(-26 9.8 -5.4)" fill="#2B231B" />
+        <circle cx="-6.6" cy="2.6" r="1.7" fill="#D4A24C" stroke="#5A3D12" strokeWidth="0.7" />
+        {/* Rad */}
+        <circle cx="0" cy="5.4" r="4.8" fill="none" stroke="#7A4E26" strokeWidth="1.7" />
+        <path d="M -4.6 5.4 H 4.6 M 0 0.6 V 10.2 M -3.3 2.1 L 3.3 8.7 M 3.3 2.1 L -3.3 8.7" stroke="#C9934F" strokeWidth="0.7" />
+        <circle cx="0" cy="5.4" r="1.1" fill="#D5D9DE" />
+        {/* Kanonenkugeln */}
+        <circle cx="7.8" cy="8" r="1.7" fill="#3B3B3B" stroke="#FFF4DE" strokeWidth="0.4" />
+        <circle cx="10.8" cy="8.6" r="1.7" fill="#3B3B3B" stroke="#FFF4DE" strokeWidth="0.4" />
+      </g>
+    );
+  }
+
   // Fallback (should not happen)
   return (
     <g>
