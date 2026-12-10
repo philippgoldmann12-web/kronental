@@ -1288,18 +1288,11 @@ export default function App() {
       }
       setTiles(nextTiles);
 
-      // Gegenschlag der Stadt: kleine Städte 5, Hauptstädte 10 (ohne Verteidigung).
-      // Wer bereits auf der Stadt steht, bekommt keinen Gegenschlag.
-      const standingOn = attacker.q === q && attacker.r === r;
-      const cityCounterDamage = standingOn ? 0 : tile.city.kind === 'hauptstadt' ? 10 : 5;
-      const remainingHp = Math.max(0, attacker.hp - cityCounterDamage);
+      // Städte schlagen nicht zurück: der Angreifer nimmt keinen Schaden.
       const nextUnits = units.map((u) =>
-        u.id === attacker.id ? { ...u, hp: remainingHp, hasMoved: true, hasAttacked: true } : u
+        u.id === attacker.id ? { ...u, hasMoved: true, hasAttacked: true } : u
       );
       setUnits(nextUnits);
-      if (cityCounterDamage > 0) {
-        pushFX(attacker.q, attacker.r, `-${cityCounterDamage} Stadt-Gegenangriff`, 'damage', `LP: ${remainingHp}/${attacker.maxHp}`);
-      }
 
       if (cityDefeated) {
         const factionName = FACTION_TEMPLATES[attacker.owner].shortName;

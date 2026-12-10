@@ -141,7 +141,6 @@ export function getAIProfile(difficulty: AIDifficulty | undefined): AIProfile {
 /* Hilfsfunktionen                                                      */
 /* ------------------------------------------------------------------ */
 
-const CITY_COUNTER_DAMAGE = (tile: MapTile) => (tile.city?.kind === 'hauptstadt' ? 10 : 5);
 
 /**
  * Fester Zufallswert in [0, 1) pro Einheit und Runde. Die KI wird nach jeder Aktion neu
@@ -273,16 +272,10 @@ export function chooseNextAIAction(
         if (!standingOn && !profile.siege) continue;
         const dist = hexDistance({ q: unit.q, r: unit.r }, { q: tile.q, r: tile.r });
         if (!standingOn && (dist < 1 || dist > range)) continue;
-        const counter = standingOn ? 0 : CITY_COUNTER_DAMAGE(tile);
-        if (counter > 0 && unit.hp <= counter + 1) continue; // Würde den Gegenschlag nicht überleben
         const captures = tile.city.hp - damage <= 0;
-        if (!captures && counter > 0) {
-          // Nicht ausbluten: nur belagern, wenn die Einheit danach noch mindestens halb gesund ist
-          if (unit.hp - counter < unit.maxHp * 0.5) continue;
-          // Nahkämpfer ziehen lieber auf die Stadt (kein Gegenschlag), solange sie noch können
-          if (range === 1 && !unit.hasMoved) continue;
-        }
-        let score = damage * 2 - counter * 1.2;
+        // Nahkämpfer ziehen lieber auf die Stadt (das macht ebenfalls Schaden), solange sie noch können
+        if (!captures && !standingOn && range === 1 && !unit.hasMoved) continue;
+        let score = damage * 2;
         if (captures) score += 40;
         if (standingOn) score += 6;
         if (tile.city.kind === 'hauptstadt') score += 8;
