@@ -563,7 +563,8 @@ export default function App() {
           ...destTile,
           city: {
             ...destTile.city,
-            hp: newCityHp,
+            // Eingenommene Städte starten mit vollen LP für den neuen Besitzer
+            hp: cityDefeated ? destTile.city.maxHp : newCityHp,
             owner: cityDefeated ? unit.owner : destTile.city.owner,
           },
         };
@@ -1283,7 +1284,8 @@ export default function App() {
         ...tile,
         city: {
           ...tile.city,
-          hp: newCityHp,
+          // Eingenommene Städte starten mit vollen LP für den neuen Besitzer
+          hp: cityDefeated ? tile.city.maxHp : newCityHp,
           owner: cityDefeated ? attacker.owner : tile.city.owner,
         },
       });

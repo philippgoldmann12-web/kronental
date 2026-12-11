@@ -102,10 +102,11 @@ export const RulesModal: React.FC<RulesModalProps> = ({
             </div>
             <div className="rounded-xl border border-[#E8A89E] bg-[#FBF0F0] p-2.5 text-left">
               <p className="text-[10px] font-bold text-[#8F3222] uppercase mb-1">
-                Kleine Städte (30 LP)
+                Kleine Städte (10 LP)
               </p>
               <p className="text-[9.5px] leading-snug text-[#4B3F31]">
-                Handels-, Schmiede-, Festung- und Kasernenstädte haben 30 LP.
+                Handels-, Schmiede-, Festung- und Kasernenstädte haben 10 LP,
+                die Kronenstadt in der Kartenmitte 30 LP.
                 Angriff von einem Stadt-Feld aus verursacht erneut Schaden (sofern
                 die Einheit noch nicht angegriffen hat).
               </p>
@@ -113,6 +114,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({
           </div>
           <p className="mt-2 text-[10px] leading-snug text-[#4B3F31] italic">
             Städte zeigen ihre aktuellen LP als Balken unter dem Stadtnamen an.
+            Wird eine Stadt eingenommen, hat sie für den neuen Besitzer sofort
+            wieder volle LP.
           </p>
         </div>
 
