@@ -61,6 +61,7 @@ import { chooseAIUpgrade, chooseNextAIAction, getAIProfile } from './game/aiEngi
 import {
   createTutorialBattlefield,
   createTutorialScoutUnit,
+  createTutorialQuizEnemy,
   TUTORIAL_MAP_RADIUS,
   TUTORIAL_STEPS,
 } from './game/tutorialConfig';
@@ -441,7 +442,8 @@ export default function App() {
     if (screen === 'tutorial' && activeTutorialStep) {
       if (
         (activeTutorialStep.actionKind === 'move' ||
-          activeTutorialStep.actionKind === 'capture') &&
+          activeTutorialStep.actionKind === 'capture' ||
+          activeTutorialStep.actionKind === 'siege') &&
         activeTutorialStep.highlightTargetHex
       ) {
         return raw.has(activeTutorialStep.highlightTargetHex)
@@ -474,7 +476,8 @@ export default function App() {
       if (
         activeTutorialStep.actionKind === 'attack' ||
         activeTutorialStep.actionKind === 'kill_levelup' ||
-        activeTutorialStep.actionKind === 'ranged_attack'
+        activeTutorialStep.actionKind === 'ranged_attack' ||
+        activeTutorialStep.actionKind === 'quiz_attack'
       ) {
         return raw;
       }
@@ -615,6 +618,23 @@ export default function App() {
           setSelectedUnitId(movedUnit.id);
           setTutorialStepIndex(1);
           setTutorialNudge(null);
+          showToast(activeTutorialStep.successToast);
+          return;
+        }
+        if (activeTutorialStep.actionKind === 'siege') {
+          soundEngine.playAttack(true);
+          setTiles(nextTiles);
+          setUnits(nextUnits);
+          setSelectedUnitId(null);
+          setTutorialStepIndex(9);
+          setTutorialNudge(null);
+          setTutorialCompleted(true);
+          try {
+            localStorage.setItem(STORAGE_TUTORIAL_KEY, 'true');
+          } catch {
+            // ignore storage errors
+          }
+          window.setTimeout(() => soundEngine.playLevelUp(), 260);
           showToast(activeTutorialStep.successToast);
           return;
         }
@@ -880,18 +900,27 @@ export default function App() {
           return;
         }
         if (activeTutorialStep.actionKind === 'ranged_attack') {
-          setUnits(nextUnits);
+          // Schritt 7: Krieger wieder bereit machen, Sansculotte erscheint im Wald
+          const quizEnemy = createTutorialQuizEnemy();
+          setUnits([
+            ...nextUnits.map((u) =>
+              u.id === 'tut-krieger' ? { ...u, hasMoved: false, hasAttacked: false } : u
+            ),
+            quizEnemy,
+          ]);
           setSelectedUnitId(null);
           setTutorialStepIndex(6);
           setTutorialNudge(null);
-          setTutorialCompleted(true);
-          try {
-            localStorage.setItem(STORAGE_TUTORIAL_KEY, 'true');
-          } catch {
-            // ignore storage errors
-          }
-          window.setTimeout(() => soundEngine.playLevelUp(), 260);
           showToast(activeTutorialStep.successToast);
+          return;
+        }
+        if (activeTutorialStep.actionKind === 'quiz_attack') {
+          // Normaler Angriff statt Geschichtsfrage: trotzdem weiter
+          setUnits(nextUnits);
+          setSelectedUnitId(null);
+          setTutorialStepIndex(7);
+          setTutorialNudge(null);
+          showToast('Normal angegriffen. Tipp: Mit der Geschichtsfrage gibt es keinen Gegenschlag!');
           return;
         }
       }
@@ -1135,6 +1164,32 @@ export default function App() {
 
   // End Turn -> Advance to next surviving Faction, distribute Gold & City Healing
   const handleEndTurn = useCallback(() => {
+    if (screen === 'tutorial') {
+      if (activeTutorialStep?.actionKind !== 'end_turn') return;
+      const income = getEmpireBonuses(tiles, 0).goldPerTurn;
+      soundEngine.playTurnEnd();
+      setFactions((prev) => prev.map((f) => (f.id === 0 ? { ...f, gold: f.gold + income } : f)));
+      setUnits((prev) =>
+        prev
+          .filter((u) => u.hp > 0)
+          .map((u) => {
+            if (u.owner !== 0) return u;
+            const nearOwnCity = [{ q: u.q, r: u.r }, ...getNeighbors(u.q, u.r)].some(
+              (n) => tiles.get(hexKey(n.q, n.r))?.city?.owner === 0
+            );
+            const hp = nearOwnCity ? Math.min(u.maxHp, u.hp + 2) : u.hp;
+            if (hp > u.hp) pushFX(u.q, u.r, `+${hp - u.hp} LP`, 'heal', 'Stadt-Versorgung');
+            return { ...u, hp, hasMoved: false, hasAttacked: false };
+          })
+      );
+      setRound((r) => r + 1);
+      setSelectedUnitId(null);
+      setSelectedCityKey(null);
+      setTutorialStepIndex(8);
+      setTutorialNudge(null);
+      showToast(`Neue Runde! +${income} Gold aus deinen Städten.`);
+      return;
+    }
     if (screen !== 'battle' || winner) return;
 
     const total = factions.length;
@@ -1262,6 +1317,8 @@ export default function App() {
     pushLog,
     processStatusEffects,
     applyPotionEffect,
+    activeTutorialStep,
+    showToast,
   ]);
 
   // Unified Hex Click Handler (Battle + Guided Tutorial)
@@ -1331,7 +1388,7 @@ export default function App() {
       if (screen === 'tutorial' && activeTutorialStep) {
         const step = activeTutorialStep;
 
-        if (step.actionKind === 'move' || step.actionKind === 'capture') {
+        if (step.actionKind === 'move' || step.actionKind === 'capture' || step.actionKind === 'siege') {
           if (clickedUnit && clickedUnit.owner === 0) {
             soundEngine.playSelect();
             setSelectedUnitId(clickedUnit.id);
@@ -1349,6 +1406,41 @@ export default function App() {
               ? 'Klicke auf das gold-markierte Zielfeld!'
               : 'Klicke zuerst deinen blauen Krieger an!'
           );
+          return;
+        }
+
+        if (step.actionKind === 'quiz_attack') {
+          if (clickedUnit && clickedUnit.owner === 0 && key === step.highlightSourceHex) {
+            soundEngine.playSelect();
+            setSelectedUnitId(clickedUnit.id);
+            setSelectedCityKey(null);
+            setTutorialNudge(null);
+            return;
+          }
+          if (
+            selectedUnit &&
+            clickedUnit &&
+            key === step.highlightTargetHex &&
+            attackableTargetIds.has(clickedUnit.id)
+          ) {
+            soundEngine.playSelect();
+            setQuizChoiceTarget({ unitId: clickedUnit.id, q, r, attackerId: selectedUnit.id });
+            setShowQuizChoiceModal(true);
+            setTutorialNudge(null);
+            return;
+          }
+          soundEngine.playHintNudge();
+          setTutorialNudge(
+            selectedUnit
+              ? 'Klicke auf den rot-markierten Sansculotte im Wald!'
+              : 'Wähle zuerst deinen gold-markierten blauen Krieger in Gluthammer aus!'
+          );
+          return;
+        }
+
+        if (step.actionKind === 'end_turn') {
+          soundEngine.playHintNudge();
+          setTutorialNudge('Klicke auf den gold-umrandeten Knopf „Zug beenden“!');
           return;
         }
 
@@ -1634,7 +1726,7 @@ export default function App() {
       return { tutorialBeaconHex: null, tutorialBeaconLabel: '' };
     }
     const step = activeTutorialStep;
-    if (step.actionKind === 'complete') {
+    if (step.actionKind === 'complete' || step.actionKind === 'end_turn') {
       return { tutorialBeaconHex: null, tutorialBeaconLabel: '' };
     }
     if (step.actionKind === 'recruit') {
@@ -1665,6 +1757,8 @@ export default function App() {
       attack: 'Angreifen!',
       kill_levelup: 'Besiegen!',
       ranged_attack: 'Fernangriff!',
+      quiz_attack: 'Mit Wissen angreifen!',
+      siege: 'Belagern!',
     };
 
     return {
@@ -1841,10 +1935,10 @@ export default function App() {
           {toast && (
             <div
               key={toast.id}
-              className="animate-banner-toast pointer-events-none absolute top-2 left-1/2 z-30 flex items-center gap-2 rounded-full border border-[#E5B44A] bg-[#2B231B]/95 px-4 py-2 text-xs font-bold text-[#FFF5D6] shadow-xl sm:text-sm"
+              className="animate-banner-toast pointer-events-none absolute top-2 left-1/2 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-2 rounded-2xl border sm:rounded-full border-[#E5B44A] bg-[#2B231B]/95 px-4 py-2 text-xs font-bold text-[#FFF5D6] shadow-xl sm:text-sm"
             >
               <Sparkles className="h-4 w-4 shrink-0 text-[#F5C95B]" />
-              <span className="whitespace-nowrap">{toast.text}</span>
+              <span className="leading-snug sm:whitespace-nowrap">{toast.text}</span>
             </div>
           )}
 
@@ -1893,6 +1987,7 @@ export default function App() {
               screen === 'tutorial' ? activeTutorialStep?.requiredRecruitKind : undefined
             }
             tutorialSpotlightRecruit={tutorialSpotlightRecruit}
+            tutorialEndTurn={screen === 'tutorial' && activeTutorialStep?.actionKind === 'end_turn'}
           />
         </section>
 
@@ -2037,7 +2132,7 @@ export default function App() {
                     u.id === targetUnit.id ? { ...u, hp: newUnitHp } : u
                   )
                 );
-                pushFX(quizState.q, quizState.r, `-${dmg} (Quiz!)`, 'damage', `${quizState.targetUnitId}`);
+                pushFX(quizState.q, quizState.r, `-${dmg} (Quiz!)`, 'damage', 'Geschichtswissen');
                 pushLog(
                   `${UNIT_CONFIG[attacker.kind].name} erzielt durch Wissen +${dmg} Zusatzschaden!`,
                   attacker.owner,
@@ -2047,6 +2142,16 @@ export default function App() {
             }
             setShowQuizModalOpen(false);
             setQuizState(null);
+            if (screen === 'tutorial' && activeTutorialStep?.actionKind === 'quiz_attack') {
+              setSelectedUnitId(null);
+              setTutorialStepIndex(7);
+              setTutorialNudge(null);
+              showToast(
+                correct
+                  ? 'Richtig! Dein Wissen trifft mit 1,5-fachem Schaden — ohne Gegenschlag.'
+                  : 'Leider falsch — der Angriff ging daneben. Im Spiel kannst du es nächste Runde erneut versuchen.'
+              );
+            }
           }}
         />
       )}

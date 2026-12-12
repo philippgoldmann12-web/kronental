@@ -205,7 +205,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     Interaktives Kampf-Tutorial
                   </span>
                   <span className="rounded-full bg-[#B0262E] px-2 py-0.5 text-[10px] font-bold text-[#FFF4DC]">
-                    {tutorialCompleted ? 'Abgeschlossen ✓' : '6 Schritte · Empfohlen'}
+                    {tutorialCompleted ? 'Abgeschlossen ✓' : '9 Schritte · Empfohlen'}
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#3E4A63]">

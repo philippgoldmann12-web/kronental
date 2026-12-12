@@ -40,6 +40,8 @@ interface ActionBarProps {
   onRestUnit: () => void;
   onCycleReadyUnit: () => void;
   onEndTurn: () => void;
+  /** Tutorial-Schritt „Zug beenden“: Knopf zeigen und hervorheben. */
+  tutorialEndTurn?: boolean;
   /** Optional tutorial highlighting */
   tutorialRequiredRecruit?: UnitKind;
   tutorialSpotlightRecruit?: boolean;
@@ -58,6 +60,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
   onRestUnit,
   onCycleReadyUnit,
   onEndTurn,
+  tutorialEndTurn = false,
   tutorialRequiredRecruit,
   tutorialSpotlightRecruit = false,
 }) => {
@@ -260,9 +263,14 @@ export const ActionBar: React.FC<ActionBarProps> = ({
       </div>
 
       {/* RIGHT: TURN CONTROLS */}
-      {mode === 'battle' && (
-        <div className="ml-auto flex items-center gap-2">
-          {readyUnitsCount > 0 && !disabled && (
+      {(mode === 'battle' || tutorialEndTurn) && (
+        <div className="relative ml-auto flex items-center gap-2">
+          {tutorialEndTurn && (
+            <span className="animate-gentle-bob absolute -top-7 right-0 whitespace-nowrap rounded-full bg-[#2B231B] px-2 py-0.5 text-[10px] font-bold text-[#FFE393] shadow">
+              Hier klicken!
+            </span>
+          )}
+          {mode === 'battle' && readyUnitsCount > 0 && !disabled && (
             <button
               type="button"
               onClick={onCycleReadyUnit}
@@ -282,6 +290,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
               disabled
                 ? 'cursor-not-allowed bg-[#D8CBB3] text-[#7E6F5A]'
                 : 'cursor-pointer bg-[#2B231B] text-[#FFF8E8] hover:-translate-y-0.5 hover:bg-[#3E3226]',
+              tutorialEndTurn ? 'shadow-[0_0_0_4px_rgba(229,173,59,0.55)]' : '',
             ].join(' ')}
           >
             Zug beenden

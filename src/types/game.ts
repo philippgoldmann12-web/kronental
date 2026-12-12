@@ -170,6 +170,9 @@ export type TutorialActionKind =
   | 'kill_levelup'
   | 'recruit'
   | 'ranged_attack'
+  | 'quiz_attack'
+  | 'end_turn'
+  | 'siege'
   | 'complete';
 
 export interface TutorialStep {
