@@ -40,8 +40,9 @@ export const LeitfrageModal: React.FC<LeitfrageModalProps> = ({
         </p>
 
         <p className="mt-1 mb-5 text-[11px] text-[#7A6B56] leading-relaxed">
-          Du hast bereits {answeredCount} Stadthistorien bearbeitet. Jetzt entscheidest du, wie du die
-          Revolutionäre Kriege insgesamt einordnest.
+          In dieser Schlacht wurden {answeredCount} Geschichtsfragen beantwortet (Städte und Kämpfe).
+          Die Antworten stehen im Geschichts-Notizbuch. Jetzt entscheidest du, wie du die
+          Revolutionskriege insgesamt einordnest.
         </p>
 
         <div className="space-y-2.5">

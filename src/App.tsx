@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   BattleLogEntry,
+  CityData,
   FactionId,
   FactionState,
   FloatingFX,
@@ -37,6 +38,7 @@ import {
 } from './game/unitConfig';
 import {
   BATTLE_MAP_RADIUS,
+  HISTORY_QUESTIONS,
   generateRandomBattlefield,
 } from './game/mapGenerator';
 import { HISTORY_QUIZ_QUESTIONS } from './game/historyQuestions';
@@ -149,8 +151,7 @@ export default function App() {
   /** Captures that wait for a history answer before completing */
   const pendingCaptureRef = useRef<{
     unitId: string;
-    q: number;
-    r: number;
+    factionId: FactionId;
   } | null>(null);
 
   // Visual FX, Battle Log & Modals
@@ -276,6 +277,9 @@ export default function App() {
       setHoveredKey(null);
       setHandoffState(null);
       setFloatingFX([]);
+      setHistoryState({ answeredQuestions: [], leitfrageAnswer: null, leitfrageAnswered: false });
+      setPendingHistoryQuestion(null);
+      pendingCaptureRef.current = null;
       setBattleLog([
         {
           id: logIdRef.current++,
@@ -528,6 +532,27 @@ export default function App() {
   );
 
   // CORE ACTION 1: Move Unit (and capture city if landing on neutral/enemy city)
+  /**
+   * Nach einer Eroberung durch einen menschlichen Spieler: Geschichtsfrage der Stadt
+   * stellen (jede Frage einmal pro Reich und Partie). Richtige Antwort = +1 EP.
+   */
+  const askCityHistoryQuestion = useCallback(
+    (city: CityData, unitId: string, factionId: FactionId) => {
+      if (screen !== 'battle' || !city.historyQuestionId) return;
+      const faction = factions.find((f) => f.id === factionId);
+      if (!faction || faction.controller !== 'human') return;
+      const question = HISTORY_QUESTIONS.find((hq) => hq.id === city.historyQuestionId);
+      if (!question) return;
+      const alreadyAnswered = historyState.answeredQuestions.some(
+        (a) => a.questionId === question.id && a.factionId === factionId
+      );
+      if (alreadyAnswered) return;
+      pendingCaptureRef.current = { unitId, factionId };
+      setPendingHistoryQuestion(question);
+    },
+    [screen, factions, historyState.answeredQuestions]
+  );
+
   const executeMoveUnit = useCallback(
     (unitId: string, toQ: number, toR: number) => {
       const unit = units.find((u) => u.id === unitId && u.hp > 0);
@@ -541,7 +566,6 @@ export default function App() {
       let capturedCityName: string | null = null;
       let capturedBonusText: string | null = null;
       let capturedXp = 0;
-      let historyCorrect = false;
 
       let movedUnit: Unit = {
         ...unit,
@@ -577,12 +601,6 @@ export default function App() {
           capturedCityName = destTile.city.name;
           capturedBonusText = cityCfg.shortBonus;
           capturedXp = 2;
-          historyCorrect = pendingCaptureRef.current
-            ? pendingCaptureRef.current.unitId === unit.id &&
-              pendingCaptureRef.current.q === toQ &&
-              pendingCaptureRef.current.r === toR
-            : false;
-          pendingCaptureRef.current = null;
           pushFX(toQ, toR, 'Stadt eingenommen!', 'capture', `${cityCfg.shortBonus}`);
           movedUnit.hasAttacked = true;
         } else {
@@ -597,8 +615,7 @@ export default function App() {
       let leveledUp = false;
       let newLevel = movedUnit.level;
       if (capturedXp > 0) {
-        const finalXp = historyCorrect ? capturedXp : 1;
-        const res = awardUnitXp(movedUnit, finalXp);
+        const res = awardUnitXp(movedUnit, capturedXp);
         movedUnit = res.updated;
         leveledUp = res.leveledUp;
         newLevel = res.newLevel;
@@ -677,6 +694,9 @@ export default function App() {
         if (unit.owner === activeFaction.id && activeFaction.controller === 'human') {
           showToast(`${capturedCityName} erobert! Bonus: ${capturedBonusText}`);
         }
+        if (destTile.city && unit.owner !== null) {
+          askCityHistoryQuestion(destTile.city, unit.id, unit.owner);
+        }
       } else {
         soundEngine.playMarch();
       }
@@ -703,72 +723,54 @@ export default function App() {
       activeFaction,
       evaluateVictoryAndEliminations,
       factions,
+      askCityHistoryQuestion,
     ]
   );
 
+  /** Antwort auf eine Stadtfrage: speichern, bei richtiger Antwort +1 EP für die Eroberer-Truppe. */
   const resolveHistoryQuestion = useCallback(
     (correct: boolean) => {
-      if (!pendingHistoryQuestion) return;
-      const qId = pendingHistoryQuestion.id;
+      const question = pendingHistoryQuestion;
+      const pending = pendingCaptureRef.current;
+      if (!question || !pending) return;
+      pendingCaptureRef.current = null; // nur einmal werten
+
       setHistoryState((prev) => ({
         ...prev,
         answeredQuestions: [
           ...prev.answeredQuestions,
           {
-            questionId: qId,
+            questionId: question.id,
             correct,
-            chosenIndex: correct
-              ? pendingHistoryQuestion.correctIndex
-              : (pendingHistoryQuestion.correctIndex + 1) % 3,
+            chosenIndex: correct ? question.correctIndex : (question.correctIndex + 1) % 3,
             answeredAtRound: round,
+            factionId: pending.factionId,
+            kind: 'stadt',
           },
         ],
       }));
-      setPendingHistoryQuestion(null);
 
-      const pending = pendingCaptureRef.current;
-      if (pending) {
-        const unit = units.find((u) => u.id === pending.unitId && u.hp > 0);
-        const destTile = tiles.get(hexKey(pending.q, pending.r));
-        if (unit && destTile?.city) {
-          soundEngine.playCapture();
-          executeMoveUnit(pending.unitId, pending.q, pending.r);
-          pushFX(
-            pending.q,
-            pending.r,
-            correct
-              ? `Richtig! ${destTile.city.name}`
-              : `Falsch, aber erobert`,
-            correct ? 'capture' : 'damage',
-            correct ? '+2 EP (richtig)' : '+1 EP'
-          );
-          if (correct) {
-            showToast(
-              `Richtig! ${pendingHistoryQuestion.explanation}`
-            );
-          } else {
-            showToast(
-              `Falsch. ${pendingHistoryQuestion.explanation}`
-            );
-          }
-          pushLog(
-            `${unit.owner !== null ? FACTION_TEMPLATES[unit.owner].shortName : 'Neutral'} beantwortet Geschichtsfrage zu ${destTile.city.name}: ${correct ? 'richtig' : 'falsch'}`,
-            unit.owner,
-            round
-          );
+      const unit = units.find((u) => u.id === pending.unitId && u.hp > 0);
+      if (correct && unit) {
+        const res = awardUnitXp(unit, 1);
+        setUnits((prev) =>
+          prev.map((u) => (u.id === unit.id && u.hp > 0 ? awardUnitXp(u, 1).updated : u))
+        );
+        pushFX(unit.q, unit.r, '+1 EP', 'xp', 'Geschichtswissen');
+        if (res.leveledUp) {
+          window.setTimeout(() => {
+            soundEngine.playLevelUp();
+            pushFX(unit.q, unit.r, `★ STUFE ${res.newLevel}!`, 'levelup', getLevelTier(res.newLevel).title);
+          }, 260);
         }
       }
+      pushLog(
+        `${FACTION_TEMPLATES[pending.factionId].shortName} beantwortet die Geschichtsfrage zu ${question.cityName}: ${correct ? 'richtig (+1 EP)' : 'falsch'}`,
+        pending.factionId,
+        round
+      );
     },
-    [
-      pendingHistoryQuestion,
-      round,
-      units,
-      tiles,
-      executeMoveUnit,
-      pushFX,
-      showToast,
-      pushLog,
-    ]
+    [pendingHistoryQuestion, round, units, pushFX, pushLog]
   );
 
   // CORE ACTION 2: Execute Combat Attack + XP + Soldier Level-Up
@@ -1357,19 +1359,37 @@ export default function App() {
       setTiles(nextTiles);
 
       // Städte schlagen nicht zurück: der Angreifer nimmt keinen Schaden.
-      const nextUnits = units.map((u) =>
-        u.id === attacker.id ? { ...u, hasMoved: true, hasAttacked: true } : u
-      );
+      // Wer die Stadt einnimmt, bekommt wie beim Einmarschieren +2 EP.
+      let captureLevelUp: { newLevel: number } | null = null;
+      const nextUnits = units.map((u) => {
+        if (u.id !== attacker.id) return u;
+        const acted = { ...u, hasMoved: true, hasAttacked: true };
+        if (!cityDefeated) return acted;
+        const res = awardUnitXp(acted, 2);
+        if (res.leveledUp) captureLevelUp = { newLevel: res.newLevel };
+        return res.updated;
+      });
+      if (cityDefeated) {
+        pushFX(attacker.q, attacker.r, '+2 EP', 'xp', 'Eroberung');
+        const lvl = captureLevelUp as { newLevel: number } | null;
+        if (lvl) {
+          window.setTimeout(() => {
+            soundEngine.playLevelUp();
+            pushFX(attacker.q, attacker.r, `★ STUFE ${lvl.newLevel}!`, 'levelup', getLevelTier(lvl.newLevel).title);
+          }, 260);
+        }
+      }
       setUnits(nextUnits);
 
       if (cityDefeated) {
         const factionName = FACTION_TEMPLATES[attacker.owner].shortName;
         pushLog(`${factionName} erobert ${tile.city.name} (${cityCfg.shortBonus})!`, attacker.owner, round);
         showToast(`${tile.city.name} erobert! Bonus: ${cityCfg.shortBonus}`);
+        askCityHistoryQuestion(tile.city, attacker.id, attacker.owner);
       }
       setFactions(evaluateVictoryAndEliminations(nextTiles, nextUnits, factions));
     },
-    [units, tiles, factions, round, pushFX, pushLog, showToast, evaluateVictoryAndEliminations]
+    [units, tiles, factions, round, pushFX, pushLog, showToast, evaluateVictoryAndEliminations, askCityHistoryQuestion]
   );
 
   /** KI lässt eine Einheit in diesem Zug bewusst stehen. */
@@ -2109,8 +2129,30 @@ export default function App() {
         <HistoryQuizModal
           open={true}
           question={quizState.question}
-          onClose={() => setShowQuizModalOpen(false)}
+          onClose={() => {
+            setShowQuizModalOpen(false);
+            setQuizState(null);
+          }}
           onAnswer={(correct: boolean) => {
+            if (screen === 'battle') {
+              const answeringFaction = units.find((u) => u.id === quizState.attackerId)?.owner;
+              setHistoryState((prev) => ({
+                ...prev,
+                answeredQuestions: [
+                  ...prev.answeredQuestions,
+                  {
+                    questionId: quizState.question.id,
+                    correct,
+                    chosenIndex: correct
+                      ? quizState.question.correctIndex
+                      : (quizState.question.correctIndex + 1) % quizState.question.options.length,
+                    answeredAtRound: round,
+                    factionId: answeringFaction ?? undefined,
+                    kind: 'quiz',
+                  },
+                ],
+              }));
+            }
             // Mark the unit as having attacked and moved - cannot act again this turn
             setUnits((prev) =>
               prev.map((u) =>
@@ -2140,8 +2182,7 @@ export default function App() {
                 );
               }
             }
-            setShowQuizModalOpen(false);
-            setQuizState(null);
+            // Fenster bleibt offen, damit die Erklärung gelesen werden kann („Weiter“ schließt es)
             if (screen === 'tutorial' && activeTutorialStep?.actionKind === 'quiz_attack') {
               setSelectedUnitId(null);
               setTutorialStepIndex(7);

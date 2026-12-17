@@ -44,6 +44,10 @@ export interface HistoryAnswer {
   correct: boolean;
   chosenIndex: number;
   answeredAtRound: number;
+  /** Welches Reich geantwortet hat. */
+  factionId?: FactionId;
+  /** Stadtfrage beim Erobern oder Quizfrage im Kampf. */
+  kind?: 'stadt' | 'quiz';
 }
 
 export interface GameHistoryState {

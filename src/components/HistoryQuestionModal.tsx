@@ -144,7 +144,7 @@ export const HistoryQuestionModal: React.FC<HistoryQuestionModalProps> = ({
 
         {!revealed && (
           <p className="mt-3 text-[10.5px] text-[#7A6B56] italic">
-            Wähle eine Antwort aus, um den Stadtn bonus zu erhalten.
+            Richtige Antwort: +1 EP extra für deine Truppe.
           </p>
         )}
 

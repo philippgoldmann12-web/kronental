@@ -24,6 +24,7 @@ import {
 import { getEmpireBonuses } from '../game/combatEngine';
 import { FACTION_TEMPLATES } from '../game/unitConfig';
 import { HISTORY_QUESTIONS } from '../game/mapGenerator';
+import { HISTORY_QUIZ_QUESTIONS } from '../game/historyQuestions';
 import { TutorialCoach } from './TutorialCoach';
 import { getAIProfile } from '../game/aiEngine';
 
@@ -292,12 +293,28 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             {historyAnswers
               .slice()
               .reverse()
-              .map((answer) => {
-                const question = HISTORY_QUESTIONS.find((q) => q.id === answer.questionId);
+              .map((answer, idx) => {
+                const cityQuestion = HISTORY_QUESTIONS.find((q) => q.id === answer.questionId);
+                const quizQuestion = cityQuestion
+                  ? undefined
+                  : HISTORY_QUIZ_QUESTIONS.find((q) => q.id === answer.questionId);
+                const question = cityQuestion
+                  ? {
+                      era: cityQuestion.era,
+                      title: cityQuestion.cityName,
+                      explanation: cityQuestion.explanation,
+                    }
+                  : quizQuestion
+                    ? {
+                        era: quizQuestion.category,
+                        title: 'Quizfrage im Kampf',
+                        explanation: quizQuestion.explanation,
+                      }
+                    : undefined;
                 const correct = answer.correct;
                 return (
                   <div
-                    key={answer.questionId}
+                    key={`${answer.questionId}-${idx}`}
                     className="flex items-start gap-2 rounded-lg border px-2 py-2.5"
                     style={{
                       borderColor: correct ? '#9DC3A6' : '#E8A89E',
@@ -315,7 +332,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                         </p>
                       )}
                       <p className="font-bold text-[10px]">
-                        {question?.cityName ?? answer.questionId}
+                        {question?.title ?? answer.questionId}
                         {answer.answeredAtRound !== undefined && (
                           <span className="text-[9px] text-[#7A6B56] ml-1">
                             (Runde {answer.answeredAtRound})

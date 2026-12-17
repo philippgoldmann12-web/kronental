@@ -213,6 +213,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({
           <p className="mt-1 text-xs text-[#635544]">
             Soldaten erhalten <strong>+2 EP</strong> pro Angriff, <strong>+4 EP</strong> für
             einen Sieg über einen Feind und <strong>+2 EP</strong> beim Erobern einer Stadt.
+            Historische Städte (z. B. Valmy, Mainz, Straßburg) stellen beim Erobern eine
+            Geschichtsfrage: Eine richtige Antwort bringt <strong>+1 EP</strong> extra.
             Jeder Stufenaufstieg heilt den Soldaten sofort und stärkt seine Werte dauerhaft!
             Zusätzlich wählst du bei jedem Aufstieg <strong>+2 Leben</strong>,{' '}
             <strong>+2 Angriff</strong> oder <strong>+2 Verteidigung</strong>.
