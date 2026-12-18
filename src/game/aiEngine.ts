@@ -496,7 +496,7 @@ export function chooseNextAIAction(
 }
 
 /** Wunsch-Zusammensetzung der Armee (Anteile). Alle Truppentypen kommen vor. */
-const ARMY_MIX: Record<UnitKind, number> = {
+const ARMY_MIX: Partial<Record<UnitKind, number>> = {
   sansculotte: 0.07,
   krieger: 0.1,
   schuetze: 0.1,
@@ -547,7 +547,7 @@ function chooseRecruit(
   const deficit = (k: UnitKind) =>
     profile.recruit === 'cheap'
       ? noise(k) // sehr leicht: bunt gemischt, ohne Plan
-      : ARMY_MIX[k] * (n + 1) - count(k) + noise(k) * (profile.recruit === 'balanced' ? 0.5 : 0.2);
+      : (ARMY_MIX[k] ?? 0) * (n + 1) - count(k) + noise(k) * (profile.recruit === 'balanced' ? 0.5 : 0.2);
   const byDeficit = (list: UnitKind[]) => [...list].sort((a, b) => deficit(b) - deficit(a));
 
   if (!hasCore) {

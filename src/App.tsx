@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SiegeMode } from './components/siege/SiegeMode';
 import {
   BookOpen,
   Bot,
@@ -1787,6 +1788,17 @@ export default function App() {
     };
   }, [screen, activeTutorialStep, selectedCityKey, selectedUnit]);
 
+  // Modus „Burgverteidigung“ (eigene Spiellogik)
+  if (screen === 'siege') {
+    return (
+      <SiegeMode
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
+        onExit={() => setScreen('menu')}
+      />
+    );
+  }
+
   // Title & Setup Screen
   if (screen === 'menu') {
     return (
@@ -1803,6 +1815,7 @@ export default function App() {
           onRerollMapSeed={handleRerollMapSeed}
           onStartBattle={handleStartConfiguredBattle}
           onStartTutorial={startTutorial}
+          onStartSiege={() => setScreen('siege')}
           onOpenRules={() => setRulesOpen(true)}
         />
         <RulesModal

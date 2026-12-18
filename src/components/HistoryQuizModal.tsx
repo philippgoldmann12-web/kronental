@@ -7,6 +7,8 @@ interface HistoryQuizModalProps {
   question: HistoryQuizQuestion;
   onClose: () => void;
   onAnswer: (correct: boolean) => void;
+  /** Hinweis unter den Antworten. */
+  hint?: string;
 }
 
 export const HistoryQuizModal: React.FC<HistoryQuizModalProps> = ({
@@ -14,6 +16,7 @@ export const HistoryQuizModal: React.FC<HistoryQuizModalProps> = ({
   question,
   onClose,
   onAnswer,
+  hint = 'Richtig beantworten für 1,5x Schaden!',
 }) => {
   if (!open) return null;
 
@@ -126,7 +129,7 @@ export const HistoryQuizModal: React.FC<HistoryQuizModalProps> = ({
 
         {!revealed && (
           <p className="mt-3 text-[10.5px] text-[#7A6B56] italic">
-            Richtig beantworten für 1,5x Schaden!
+            {hint}
           </p>
         )}
 

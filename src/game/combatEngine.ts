@@ -1,4 +1,5 @@
 import {
+  AnyUnitKind,
   CombatPreview,
   EmpireBonuses,
   FactionId,
@@ -110,7 +111,7 @@ export function getEffectiveUnitStats(
 }
 
 /** Zusatzschaden gegen Städte (Grenadiere stürmen Städte). */
-export const CITY_ASSAULT_BONUS: Partial<Record<UnitKind, number>> = { grenadier: 3 };
+export const CITY_ASSAULT_BONUS: Partial<Record<AnyUnitKind, number>> = { grenadier: 3 };
 
 /** Schaden, den eine Einheit einer Stadt zufügt. */
 export function getCityAttackDamage(unit: Unit, tiles: Map<string, MapTile>): number {
@@ -403,15 +404,15 @@ export function canUseSpecialAbility(unit: Unit): boolean {
 }
 
 export interface SpecialAbilityInfo {
-  kind: UnitKind;
+  kind: AnyUnitKind;
   name: string;
   description: string;
   range: number;
   cooldown: number;
 }
 
-export function getSpecialAbilityInfo(kind: UnitKind): SpecialAbilityInfo {
-  const abilities: Record<UnitKind, SpecialAbilityInfo> = {
+export function getSpecialAbilityInfo(kind: AnyUnitKind): SpecialAbilityInfo {
+  const abilities: Partial<Record<AnyUnitKind, SpecialAbilityInfo>> = {
     krieger: {
       kind: 'krieger',
       name: 'Schwerer Hieb',
@@ -504,7 +505,7 @@ export function getSpecialAbilityInfo(kind: UnitKind): SpecialAbilityInfo {
       cooldown: 2,
     },
   };
-  return abilities[kind];
+  return abilities[kind] ?? { kind, name: 'Keine', description: '', range: 0, cooldown: 0 };
 }
 
 export function decrementSpecialAbilityCooldowns(units: Unit[]): Unit[] {
@@ -680,7 +681,7 @@ export function executeSpecialAbility(
 
 
   // Neue Revolutionstruppen: Ziel mehrfacher Schaden, teils Flächenschaden
-  const REVOLUTION_SPECIALS: Partial<Record<UnitKind, { main: number; splash: number; label: string }>> = {
+  const REVOLUTION_SPECIALS: Partial<Record<AnyUnitKind, { main: number; splash: number; label: string }>> = {
     sansculotte: { main: 2, splash: 0, label: 'Ça ira!' },
     grenadier: { main: 2, splash: 1, label: 'Granate!' },
     tirailleur: { main: 3, splash: 0, label: 'Gezielt!' },

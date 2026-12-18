@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   Bot,
+  Castle,
   Dices,
   GraduationCap,
   Lock,
@@ -44,6 +45,7 @@ interface TitleScreenProps {
   onRerollMapSeed: () => void;
   onStartBattle: () => void;
   onStartTutorial: () => void;
+  onStartSiege: () => void;
   onOpenRules: () => void;
 }
 
@@ -59,6 +61,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onRerollMapSeed,
   onStartBattle,
   onStartTutorial,
+  onStartSiege,
   onOpenRules,
 }) => {
   const preview = useMemo(
@@ -211,6 +214,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <p className="mt-1 text-xs leading-relaxed text-[#3E4A63]">
                   Lerne Bewegung, Städte-Eroberung, Kampf-Vorschau, Soldaten-Aufleveln
                   & Fernkampf direkt auf dem Schlachtfeld!
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onStartSiege}
+              className="group relative flex w-full cursor-pointer items-start gap-3.5 overflow-hidden rounded-2xl border-2 border-[#7F2316]/70 bg-gradient-to-br from-[#FFF8EC] via-[#F8E9D6] to-[#F2D6C8] p-4 text-left shadow-[0_10px_24px_rgba(127,35,22,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#7F2316] hover:shadow-[0_14px_28px_rgba(127,35,22,0.26)]"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#B0262E] to-[#7F2316] text-[#F6DC94] shadow-sm ring-1 ring-[#B8892E]/60 transition-transform group-hover:scale-105">
+                <Castle className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display text-base font-bold text-[#2B231B]">Burgverteidigung</span>
+                  <span className="rounded-full bg-[#1F3A7A] px-2 py-0.5 text-[10px] font-bold text-[#FFF4DC]">Neuer Modus · Endlos</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#5C3A2E]">
+                  Halte deine Burg gegen immer stärkere Angriffswellen der Koalition! Baue Mauern & Türme aus,
+                  wirb Spezialtruppen an und wähle nach jeder Welle ein mächtiges Artefakt.
                 </p>
               </div>
             </button>

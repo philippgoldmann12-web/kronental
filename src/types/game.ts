@@ -4,11 +4,48 @@ export type CityKind = 'hauptstadt' | 'handel' | 'schmiede' | 'festung' | 'kaser
 
 export type UnitKind = 'krieger' | 'schuetze' | 'ritter' | 'musketier' | 'reiter' | 'plaquedoctor' | 'schwereKavallerie' | 'katapult' | 'rammbock' | 'sansculotte' | 'grenadier' | 'tirailleur' | 'kanone';
 
+/** Zusätzliche Truppen nur für den Modus „Burgverteidigung“. */
+export type SiegePlayerKind = 'nationalgarde' | 'pionier' | 'feldscher' | 'husar' | 'moerser' | 'schanze';
+/** Gegner im Modus „Burgverteidigung“ (Truppen der Koalition). */
+export type SiegeEnemyKind =
+  | 'fuesilier'
+  | 'jaeger'
+  | 'ulan'
+  | 'mineur'
+  | 'kuerassier'
+  | 'tambour'
+  | 'haubitze'
+  | 'belagerungsturm'
+  | 'herzog'
+  | 'riesenmoerser';
+/** Alle Truppenarten (Schlacht + Burgverteidigung). */
+export type AnyUnitKind = UnitKind | SiegePlayerKind | SiegeEnemyKind;
+
+/** Besondere Eigenschaft starker Gegner (Elite) in der Burgverteidigung. */
+export type SiegeAffix = 'gepanzert' | 'rasend' | 'flink' | 'zaeh' | 'regeneration';
+
+/** Zusatzwerte einer Einheit in der Burgverteidigung. */
+export interface SiegeUnitInfo {
+  atkBonus: number;
+  defBonus: number;
+  moveBonus: number;
+  affix?: SiegeAffix;
+  boss?: boolean;
+  /** Gold für das Besiegen. */
+  reward: number;
+  /** Föderationsfest: in dieser Welle schon einmal gerettet. */
+  savedThisWave?: boolean;
+  /** Runde, in der ein Boss zuletzt Verstärkung gerufen hat. */
+  lastSummonRound?: number;
+  /** Welle, in der die Truppe zuletzt gedrillt wurde. */
+  trainedWave?: number;
+}
+
 export type FactionId = 0 | 1 | 2 | 3;
 
 export type ControllerType = 'human' | 'ai';
 
-export type ScreenMode = 'menu' | 'tutorial' | 'battle';
+export type ScreenMode = 'menu' | 'tutorial' | 'battle' | 'siege';
 
 export interface HexCoord {
   q: number;
@@ -73,7 +110,7 @@ export interface StatusEffect {
 
 export interface Unit {
   id: string;
-  kind: UnitKind;
+  kind: AnyUnitKind;
   owner: FactionId | null; // null = neutral city militia
   q: number;
   r: number;
@@ -89,6 +126,8 @@ export interface Unit {
   upgrades?: UnitUpgrades;
   /** Noch nicht gewählte Stufenboni. */
   pendingUpgrades?: number;
+  /** Nur in der Burgverteidigung gesetzt. */
+  siege?: SiegeUnitInfo;
 }
 
 export type UpgradeStat = 'hp' | 'atk' | 'def';

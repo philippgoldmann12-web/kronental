@@ -9,6 +9,8 @@ interface LevelUpChoiceModalProps {
   unit: Unit;
   tiles: Map<string, MapTile>;
   onChoose: (stat: UpgradeStat) => void;
+  /** Eigene Werte (Burgverteidigung rechnet anders). */
+  statsOverride?: { atk: number; def: number };
 }
 
 const OPTIONS: {
@@ -46,8 +48,8 @@ const OPTIONS: {
 ];
 
 /** Auswahl des Stufenbonus nach einem Aufstieg (+2 Leben, Angriff oder Verteidigung). */
-export const LevelUpChoiceModal: React.FC<LevelUpChoiceModalProps> = ({ unit, tiles, onChoose }) => {
-  const stats = getEffectiveUnitStats(unit, tiles);
+export const LevelUpChoiceModal: React.FC<LevelUpChoiceModalProps> = ({ unit, tiles, onChoose, statsOverride }) => {
+  const stats = statsOverride ?? getEffectiveUnitStats(unit, tiles);
   const ups = getUnitUpgrades(unit);
   const pending = unit.pendingUpgrades ?? 0;
   const current: Record<UpgradeStat, string> = {

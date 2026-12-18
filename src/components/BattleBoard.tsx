@@ -47,6 +47,16 @@ interface BattleBoardProps {
   /** Optional tutorial callout hex + label */
   tutorialBeaconHex?: string | null;
   tutorialBeaconLabel?: string;
+  /** Eigene Kampfvorschau (Burgverteidigung rechnet mit Artefakten und Ausbauten). */
+  previewFn?: (attacker: Unit, defender: Unit) => CombatPreview;
+  /** Zusätzliche Zeichnungen unter den Spielsteinen (Koordinaten wie die Felder). */
+  underlay?: (hexSize: number) => React.ReactNode;
+  /** Zusätzliche Zeichnungen über den Spielsteinen. */
+  overlay?: (hexSize: number) => React.ReactNode;
+  /** Spielsteine gleiten bei Bewegung (feste Reihenfolge im SVG). */
+  smoothMove?: boolean;
+  /** Barrierefreie Beschriftung des Spielfelds. */
+  ariaLabel?: string;
 }
 
 export const BattleBoard: React.FC<BattleBoardProps> = ({
@@ -67,6 +77,11 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
   newlySpawnedUnitId,
   tutorialBeaconHex,
   tutorialBeaconLabel = 'Hier klicken!',
+  previewFn,
+  underlay,
+  overlay,
+  smoothMove = false,
+  ariaLabel = 'Kronental Schlachtfeld',
 }) => {
   const hexSize = radius <= 2 ? 54 : radius <= 4 ? 38 : 28;
   const tileDepth = radius <= 2 ? 7 : 5;
@@ -138,7 +153,9 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
     if (!interactive || !selectedUnit || !hoveredKey) return null;
     const defender = unitByKey.get(hoveredKey);
     if (!defender || !attackableTargetIds.has(defender.id)) return null;
-    const preview = calculateCombatPreview(selectedUnit, defender, tiles);
+    const preview = previewFn
+      ? previewFn(selectedUnit, defender)
+      : calculateCombatPreview(selectedUnit, defender, tiles);
     const aPos = axialToPixel(selectedUnit.q, selectedUnit.r, hexSize);
     const dPos = axialToPixel(defender.q, defender.r, hexSize);
     return {
@@ -158,6 +175,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
     attackableTargetIds,
     tiles,
     hexSize,
+    previewFn,
   ]);
 
   // Hovering a capturable city or info hex (when not showing combat preview)
@@ -194,7 +212,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
         viewBox={viewBoxBounds.viewBox}
         className="h-full max-h-[74vh] w-full max-w-[960px] overflow-visible drop-shadow-[0_14px_30px_rgba(68,52,30,0.14)]"
         role="img"
-        aria-label="Kronental Schlachtfeld"
+        aria-label={ariaLabel}
       >
         <TerrainDefs />
         <UnitDefs />
@@ -401,8 +419,32 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
           );
         })}
 
+        {underlay?.(hexSize)}
+
         {/* LAYER 2: Soldier Units (sorted top-to-bottom) */}
-        {tileList.map((tile) => {
+        {smoothMove
+          ? // Feste Reihenfolge, damit die Spielsteine beim Ziehen gleiten können
+            units
+              .filter((u) => u.hp > 0 && tiles.has(hexKey(u.q, u.r)))
+              .map((unit) => {
+                const { x, y } = axialToPixel(unit.q, unit.r, hexSize);
+                return (
+                  <UnitToken
+                    key={unit.id}
+                    unit={unit}
+                    cx={x}
+                    cy={y - 2}
+                    scale={unitScale}
+                    smoothMove
+                    isSelected={unit.id === selectedUnitId}
+                    isActivePlayerUnit={unit.owner === activeFactionId}
+                    isAttackTarget={interactive && attackableTargetIds.has(unit.id)}
+                    isRecentlyHit={unit.id === recentlyHitUnitId}
+                    isNewlySpawned={unit.id === newlySpawnedUnitId}
+                  />
+                );
+              })
+          : tileList.map((tile) => {
           const key = hexKey(tile.q, tile.r);
           const unit = unitByKey.get(key);
           if (!unit) return null;
@@ -423,6 +465,8 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
             />
           );
         })}
+
+        {overlay?.(hexSize)}
 
         {/* LAYER 3: Tutorial Guided Beacon */}
         {tutorialBeaconHex &&

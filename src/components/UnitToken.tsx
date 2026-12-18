@@ -1,12 +1,22 @@
 import React from 'react';
-import { FactionId, Unit, UnitKind } from '../types/game';
+import { AnyUnitKind, FactionId, SiegeEnemyKind, SiegePlayerKind, Unit } from '../types/game';
 import { FACTION_TEMPLATES } from '../game/unitConfig';
+import { AffixBadge, BossCrown, SiegeSilhouette } from './SiegeSilhouettes';
 
 interface UnitSilhouetteProps {
-  kind: UnitKind;
+  kind: AnyUnitKind;
 }
 
+const SIEGE_KINDS = new Set<AnyUnitKind>([
+  'nationalgarde', 'pionier', 'feldscher', 'husar', 'moerser', 'schanze',
+  'fuesilier', 'jaeger', 'ulan', 'mineur', 'kuerassier', 'tambour', 'haubitze',
+  'belagerungsturm', 'herzog', 'riesenmoerser',
+]);
+
 export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
+  if (SIEGE_KINDS.has(kind)) {
+    return <SiegeSilhouette kind={kind as SiegePlayerKind | SiegeEnemyKind} />;
+  }
   if (kind === 'krieger') {
     return (
       <g>
@@ -370,6 +380,8 @@ interface UnitTokenProps {
   isAttackTarget: boolean;
   isRecentlyHit?: boolean;
   isNewlySpawned?: boolean;
+  /** Weiches Gleiten bei Bewegung (Burgverteidigung). */
+  smoothMove?: boolean;
 }
 
 export const UnitToken: React.FC<UnitTokenProps> = ({
@@ -382,7 +394,41 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
   isAttackTarget,
   isRecentlyHit = false,
   isNewlySpawned = false,
+  smoothMove = false,
 }) => {
+  const isBoss = Boolean(unit.siege?.boss);
+  const finalScale = isBoss ? scale * 1.22 : scale;
+  const placement = smoothMove
+    ? {
+        style: {
+          transform: `translate(${cx}px, ${cy}px) scale(${finalScale})`,
+          transition: 'transform 320ms cubic-bezier(0.3, 0.7, 0.4, 1)',
+        } as React.CSSProperties,
+      }
+    : { transform: `translate(${cx}, ${cy}) scale(${finalScale})` };
+
+  // Schanze: kein Spielstein, sondern ein Holzwall mit Lebensbalken
+  if (unit.kind === 'schanze') {
+    const ratio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
+    return (
+      <g {...placement} pointerEvents="none">
+        <g className={isRecentlyHit ? 'animate-hit-shake' : isNewlySpawned ? 'animate-unit-spawn' : undefined}>
+          {isAttackTarget && (
+            <circle cx="0" cy="-2" r="20" fill="rgba(220, 46, 36, 0.2)" stroke="#FF5247" strokeWidth="2.6" strokeDasharray="5 3" className="animate-attack-pulse" />
+          )}
+          <ellipse cx="1" cy="12" rx="18" ry="5" fill="#23190E" opacity="0.35" />
+          <g transform="translate(0, -1) scale(1.45)">
+            <SiegeSilhouette kind="schanze" />
+          </g>
+          <g transform="translate(0, 17)">
+            <rect x="-14" y="-3" width="28" height="6" rx="3" fill="#231B12" stroke="#FFF4DC" strokeWidth="0.9" />
+            <rect x="-12.6" y="-1.7" width={Math.max(2, 25.2 * ratio)} height="3.4" rx="1.7" fill="#C9934F" />
+          </g>
+        </g>
+      </g>
+    );
+  }
+
   const faction = unit.owner !== null ? FACTION_TEMPLATES[unit.owner] : null;
   const fillColor = faction ? faction.color : '#6E665C';
   const darkColor = faction ? faction.darkColor : '#453F38';
@@ -395,10 +441,7 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
     hpRatio > 0.55 ? '#59C767' : hpRatio > 0.28 ? '#F2B830' : '#E54B3C';
 
   return (
-    <g
-      transform={`translate(${cx}, ${cy}) scale(${scale})`}
-      pointerEvents="none"
-    >
+    <g {...placement} pointerEvents="none">
       <g
         className={
           isRecentlyHit
@@ -476,6 +519,10 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
           <UnitSilhouette kind={unit.kind} />
         </g>
 
+        {/* Burgverteidigung: Boss-Krone und Elite-Abzeichen */}
+        {isBoss && <BossCrown />}
+        {unit.siege?.affix && <AffixBadge affix={unit.siege.affix} />}
+
         {/* Level Star Badge (top-left of token) */}
         <g transform="translate(-13, -14)">
           <circle
@@ -550,7 +597,7 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
 };
 
 interface MiniUnitBadgeProps {
-  kind: UnitKind;
+  kind: AnyUnitKind;
   owner: FactionId;
   size?: number;
 }
