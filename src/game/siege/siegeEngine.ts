@@ -33,6 +33,7 @@ import {
   SIEGE_UPGRADES,
   SiegeDifficulty,
   SiegeUpgradeId,
+  WaveEventId,
   towerDamage,
   towerRange,
   towerShots,
@@ -56,6 +57,7 @@ export interface WavePlan {
   wave: number;
   boss: SiegeEnemyKind | null;
   groups: SpawnGroup[];
+  event?: WaveEventId | null;
 }
 
 export interface SiegeStats {
@@ -249,20 +251,40 @@ export interface SiegeMods {
   interestPct: number;
   interestCap: number;
   hpBonus: number;
+  goldPerRound: number;
+  forestDef: number;
+  forestHeal: number;
+  veteranAtk: number;
+  veteranDef: number;
+  artilleryAtk: number;
+  xpAfterWave: number;
+  killGoldMul: number;
 }
 
 export function getMods(s: SiegeState): SiegeMods {
   const u = s.upgrades;
   const c = (id: ArtifactId) => count(s, id);
   const h = (id: ArtifactId) => hasArtifact(s, id);
+  const inWave = s.phase === 'player' || s.phase === 'enemy';
+  const ev = inWave ? s.plan.event ?? null : null;
+  const shots = towerShots(u.tuerme) + (h('valmy') ? 1 : 0) + (h('grandeBatterie') ? 1 : 0);
+  const range = towerRange(u.tuerme) + (h('grandeBatterie') ? 1 : 0);
   return {
+    goldPerRound: h('kalender') ? 2 : 0,
+    forestDef: h('freiheitsbaum') ? 2 : 0,
+    forestHeal: h('freiheitsbaum') ? 2 : 0,
+    veteranAtk: h('ehrensaebel') ? 3 : 0,
+    veteranDef: h('ehrensaebel') ? 2 : 0,
+    artilleryAtk: h('metermass') ? 2 : 0,
+    xpAfterWave: h('freiwillige') ? 4 : 0,
+    killGoldMul: ev === 'beute' ? 2 : 1,
     atk: u.schmiede + c('kokarde') + (h('tricolore') ? 2 : 0),
     def: c('menschenrechte') + (h('tricolore') ? 2 : 0),
     move: h('telegraf') ? 1 : 0,
     rangedRange: h('fernrohr') ? 1 : 0,
-    towerShots: towerShots(u.tuerme) + (h('valmy') ? 1 : 0) + (h('grandeBatterie') ? 1 : 0),
-    towerDmg: towerDamage(u.tuerme) + 2 * c('pflastersteine') + (h('grandeBatterie') ? 4 : 0),
-    towerRange: towerRange(u.tuerme) + (h('grandeBatterie') ? 1 : 0),
+    towerShots: ev === 'regen' ? Math.max(1, shots - 1) : shots,
+    towerDmg: towerDamage(u.tuerme) + 2 * c('pflastersteine') + (h('grandeBatterie') ? 4 : 0) + (h('metermass') ? 2 : 0),
+    towerRange: ev === 'nacht' ? Math.max(1, range - 1) : range,
     castleArmor: u.mauern + (h('bastille') ? 3 : 0),
     castleRegen: h('vauban') ? 6 : 0,
     goldPerKill: c('kriegskasse'),
@@ -296,7 +318,8 @@ export function upgradeCost(s: SiegeState, id: SiegeUpgradeId): number | null {
 }
 
 export function recruitCost(s: SiegeState, kind: AnyUnitKind): number {
-  return UNIT_CONFIG[kind].cost + getMods(s).recruitCostDelta;
+  const bonnet = kind === 'sansculotte' && hasArtifact(s, 'bonnetRouge') ? 1 : 0;
+  return Math.max(1, UNIT_CONFIG[kind].cost + getMods(s).recruitCostDelta - bonnet);
 }
 
 export function troopCount(s: SiegeState): number {
@@ -336,7 +359,7 @@ export function unitStats(s: SiegeState, u: Unit): SiegeUnitStats {
   if (u.owner === ENEMY) {
     const sg = u.siege;
     return {
-      atk: base.baseAtk + (sg?.atkBonus ?? 0) + auraBonus(s, u),
+      atk: base.baseAtk + (sg?.atkBonus ?? 0) + auraBonus(s, u) + (base.baseAtk > 0 ? 0 : 0),
       def: base.baseDef + (sg?.defBonus ?? 0),
       move: base.move + (sg?.moveBonus ?? 0),
       range: base.range,
@@ -359,11 +382,21 @@ export function unitStats(s: SiegeState, u: Unit): SiegeUnitStats {
     def += 3;
   }
   if (s.round === 1 && s.phase === 'player') atk += m.firstRoundAtk;
+  if (u.level >= 5) {
+    atk += m.veteranAtk;
+    def += m.veteranDef;
+  }
+  if (u.kind === 'kanone' || u.kind === 'moerser') atk += m.artilleryAtk;
+  if (u.kind === 'sansculotte' && hasArtifact(s, 'bonnetRouge')) atk += 3;
+  if (m.forestDef && s.tiles.get(hexKey(u.q, u.r))?.terrain === 'wald') def += m.forestDef;
+  let range = base.range >= 2 ? base.range + m.rangedRange : base.range;
+  // Heißluftballon: Fernkämpfer in der Nähe sehen weiter
+  if (base.range >= 2 && u.kind !== 'ballon' && s.units.some((b) => alive(b) && b.kind === 'ballon' && b.owner === u.owner && hexDistance(b, u) <= 2)) range += 1;
   return {
     atk,
     def,
     move: base.move + m.move,
-    range: base.range >= 2 ? base.range + m.rangedRange : base.range,
+    range,
     minRange: MIN_RANGE[u.kind] ?? 1,
   };
 }
@@ -381,8 +414,9 @@ function canCounter(u: Unit): boolean {
 }
 
 export function combatPreview(s: SiegeState, attacker: Unit, defender: Unit): CombatPreview {
-  const a = unitStats(s, attacker);
+  const a = { ...unitStats(s, attacker) };
   const d = unitStats(s, defender);
+  if (attacker.kind === 'emigrant' && defender.hp < defender.maxHp / 2) a.atk += 3;
   const defTerrain = terrainDef(s, defender);
   const atkTerrain = terrainDef(s, attacker);
   let dmg = Math.max(2, Math.round(a.atk * 1.55 - (d.def + defTerrain) * 0.65));
@@ -526,7 +560,8 @@ function freeTileNearCastle(s: SiegeState): { q: number; r: number } | null {
 function createPlayerTroop(s: SiegeState, kind: AnyUnitKind, q: number, r: number): Unit {
   let u = makeUnit(s, kind, PLAYER, q, r);
   const m = getMods(s);
-  if (m.hpBonus) u = { ...u, maxHp: u.maxHp + m.hpBonus, hp: u.hp + m.hpBonus };
+  const extraHp = m.hpBonus + (kind === 'sansculotte' && hasArtifact(s, 'bonnetRouge') ? 4 : 0);
+  if (extraHp) u = { ...u, maxHp: u.maxHp + extraHp, hp: u.hp + extraHp };
   const startXp = [0, 4, 10, 18][s.upgrades.kaserne] ?? 0;
   if (startXp > 0) u = awardSiegeXp(u, startXp).updated;
   return u;
@@ -606,7 +641,18 @@ export function planWave(s: SiegeState, wave: number): WavePlan {
   enemies.sort((a, b) => UNIT_CONFIG[a.kind].move - UNIT_CONFIG[b.kind].move);
   enemies.forEach((e, i) => groups[Math.min(groupCount - 1, Math.floor((i * groupCount) / enemies.length))].enemies.push(e));
   if (boss) groups[Math.min(1, groupCount - 1)].enemies.unshift({ kind: boss });
-  return { wave, boss, groups: groups.filter((g) => g.enemies.length > 0) };
+  // Ereignis
+  let event: WaveEventId | null = null;
+  if (!boss && wave >= 3 && rand(s) < 0.45) {
+    const pool: WaveEventId[] = ['nebel', 'sturm', 'regen', 'tross', 'tross', 'beute', 'verstaerkung', 'nacht'];
+    event = pick(s, pool);
+  }
+  if (event === 'tross') groups[0].enemies.push({ kind: 'trosswagen' });
+  if (event === 'verstaerkung') {
+    const extra = Array.from({ length: 2 + Math.floor(wave / 4) }, () => ({ kind: 'fuesilier' as SiegeEnemyKind }));
+    groups.push({ side: pick(s, [0, 1, 2, 3, 4, 5]), enemies: extra });
+  }
+  return { wave, boss, groups: groups.filter((g) => g.enemies.length > 0), event };
 }
 
 /** Gegner-Werte steigen mit jeder Welle. */
@@ -628,7 +674,7 @@ function createEnemy(s: SiegeState, kind: SiegeEnemyKind, affix: SiegeAffix | un
   if (cfg.boss) hpMul *= 1 + 0.3 * Math.floor((s.wave - 1) / 15);
   if (affix === 'zaeh') hpMul *= 1.5;
   const maxHp = Math.max(1, Math.round(UNIT_CONFIG[kind].baseHp * hpMul));
-  const cut = getMods(s).spawnHpCut;
+  const cut = kind === 'trosswagen' ? 0 : getMods(s).spawnHpCut;
   return {
     ...u,
     maxHp,
@@ -636,7 +682,7 @@ function createEnemy(s: SiegeState, kind: SiegeEnemyKind, affix: SiegeAffix | un
     siege: {
       atkBonus: sc.atk + (affix === 'rasend' ? 3 : 0),
       defBonus: sc.def + (affix === 'gepanzert' ? 3 : 0),
-      moveBonus: affix === 'flink' ? 1 : 0,
+      moveBonus: (affix === 'flink' ? 1 : 0) + (s.plan.event === 'sturm' && kind !== 'trosswagen' ? 1 : 0),
       affix,
       boss: cfg.boss,
       reward: cfg.reward + (affix ? 2 : 0),
@@ -655,6 +701,10 @@ function spawnGroup(s: SiegeState, group: SpawnGroup, events: SiegeEvent[]) {
     const spot = [...tiles, ...fallback].find((t) => isPassable(s, t.q, t.r) && !unitAt(s, t.q, t.r));
     if (!spot) continue;
     const u = createEnemy(s, e.kind, e.affix, spot.q, spot.r);
+    if (e.kind === 'trosswagen' && u.siege) {
+      u.siege.targetSide = (group.side + 3) % 6;
+      u.siege.reward = 20 + s.wave;
+    }
     s.units.push(u);
     events.push({ type: 'spawn', unitId: u.id });
   }
@@ -670,6 +720,7 @@ export function groupsPerRound(s: SiegeState): number {
 
 /** Wo erscheinen die nächsten Gruppen? (Für die Warnung auf der Karte) */
 export function nextSpawnPreview(s: SiegeState): { side: number; count: number; tiles: { q: number; r: number }[] }[] {
+  if (s.plan.event === 'nebel') return [];
   const list = (s.phase === 'prep' ? s.plan.groups : s.pending).slice(0, groupsPerRound(s));
   return list.map((g) => ({ side: g.side, count: g.enemies.length, tiles: spawnTilesForSide(s, g.side) }));
 }
@@ -689,13 +740,22 @@ export function reachableFor(s: SiegeState, u: Unit): Set<string> {
   if (u.kind === 'schanze') return res;
   if (s.phase === 'prep' && u.owner === PLAYER) {
     for (const t of s.tiles.values()) {
-      if (distToCastle(t) <= DEPLOY_RADIUS && isPassable(s, t.q, t.r) && !unitAt(s, t.q, t.r)) res.add(hexKey(t.q, t.r));
+      const ok = u.kind === 'ballon' ? !(t.q === CASTLE_Q && t.r === CASTLE_R) : isPassable(s, t.q, t.r);
+      if (distToCastle(t) <= DEPLOY_RADIUS && ok && !unitAt(s, t.q, t.r)) res.add(hexKey(t.q, t.r));
     }
     return res;
   }
   if (u.hasMoved) return res;
   if (u.hasAttacked && u.kind !== 'husar') return res;
   const budget = unitStats(s, u).move;
+  if (u.kind === 'ballon') {
+    for (const t of s.tiles.values()) {
+      if ((t.q === CASTLE_Q && t.r === CASTLE_R) || unitAt(s, t.q, t.r)) continue;
+      const d = hexDistance(t, u);
+      if (d >= 1 && d <= budget) res.add(hexKey(t.q, t.r));
+    }
+    return res;
+  }
   const best = new Map<string, number>([[hexKey(u.q, u.r), 0]]);
   const queue: { q: number; r: number; c: number }[] = [{ q: u.q, r: u.r, c: 0 }];
   while (queue.length) {
@@ -789,7 +849,7 @@ function onDeath(s: SiegeState, dead: Unit, sourceId: string | null, events: Sie
   const m = getMods(s);
   s.stats.kills++;
   if (dead.siege?.boss) s.stats.bossesSlain++;
-  const gold = earnGold(s, (dead.siege?.reward ?? 1) + m.goldPerKill);
+  const gold = earnGold(s, ((dead.siege?.reward ?? 1) + m.goldPerKill) * m.killGoldMul);
   events.push({ type: 'fx', q: dead.q, r: dead.r, text: `+${gold} Gold`, tone: 'capture', subtext: `${name} besiegt` });
   events.push({ type: 'log', text: `${name} besiegt (+${gold} Gold).` });
   if (sourceId) {
@@ -1118,6 +1178,13 @@ function startOfPlayerTurn(s: SiegeState, events: SiegeEvent[]) {
     add(f.id, 1);
   }
   if (m.healPerTurn) for (const o of s.units) if (alive(o) && isTroop(o)) add(o.id, m.healPerTurn);
+  if (m.forestHeal) {
+    for (const o of s.units) if (alive(o) && isTroop(o) && s.tiles.get(hexKey(o.q, o.r))?.terrain === 'wald') add(o.id, m.forestHeal);
+  }
+  if (m.goldPerRound && (s.phase === 'player' || s.phase === 'enemy')) {
+    const g = earnGold(s, m.goldPerRound);
+    events.push({ type: 'fx', q: CASTLE_Q, r: CASTLE_R, text: `+${g} Gold`, tone: 'capture', subtext: 'Kalender' });
+  }
   for (const [id, n] of heal) {
     const u = s.units.find((x) => x.id === id)!;
     const real = Math.min(n, u.maxHp - u.hp);
@@ -1259,15 +1326,54 @@ function hashNoise(id: string, key: string): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
+/** Abstand zu den Feldern einer Himmelsrichtung am Rand (für den Trosswagen). */
+function sideField(s: SiegeState, side: number): Map<string, number> {
+  const field = new Map<string, number>();
+  const queue: { q: number; r: number; c: number }[] = [];
+  for (const t of spawnTilesForSide(s, side)) {
+    field.set(hexKey(t.q, t.r), 0);
+    queue.push({ q: t.q, r: t.r, c: 0 });
+  }
+  while (queue.length) {
+    queue.sort((a, b) => a.c - b.c);
+    const cur = queue.shift()!;
+    for (const n of getNeighbors(cur.q, cur.r)) {
+      if (!isPassable(s, n.q, n.r)) continue;
+      const c = cur.c + moveCost(s, cur.q, cur.r);
+      const k = hexKey(n.q, n.r);
+      if (c < (field.get(k) ?? Infinity)) {
+        field.set(k, c);
+        queue.push({ q: n.q, r: n.r, c });
+      }
+    }
+  }
+  return field;
+}
+
 export function planEnemy(s: SiegeState, unitId: string): EnemyPlan | null {
   const u = s.units.find((x) => x.id === unitId);
   if (!u || !alive(u)) return null;
+  if (u.kind === 'trosswagen') {
+    const field = sideField(s, u.siege?.targetSide ?? 0);
+    let best = { q: u.q, r: u.r };
+    let bestV = field.get(hexKey(u.q, u.r)) ?? 99;
+    for (const [k] of enemyReachable(s, u)) {
+      const p = parseHexKey(k);
+      if (k !== hexKey(u.q, u.r) && unitAt(s, p.q, p.r)) continue;
+      const v = (field.get(k) ?? 99) - distToCastle(p) * 0.3;
+      if (v < bestV) {
+        bestV = v;
+        best = p;
+      }
+    }
+    return { unitId, dest: best, target: null };
+  }
   const st = unitStats(s, u);
   const field = castleField(s);
   const reach = enemyReachable(s, u);
   const siegeBreaker = u.kind === 'mineur' || u.kind === 'belagerungsturm';
   const artillery = u.kind === 'haubitze' || u.kind === 'riesenmoerser';
-  const castleValue = siegeBreaker ? 60 : artillery ? 30 : 14;
+  const castleValue = siegeBreaker ? 60 : artillery ? 30 : u.kind === 'emigrant' ? 5 : 14;
 
   let best: { score: number; dest: { q: number; r: number }; target: EnemyTarget | null } | null = null;
   for (const [k, cost] of reach) {
@@ -1322,7 +1428,16 @@ export function applyEnemyMove(state: SiegeState, plan: EnemyPlan): ActionResult
     u.r = plan.dest.r;
   }
   u.hasMoved = true;
-  return { state: s, events: moved ? [{ type: 'sound', name: 'march' }] : [], ok: moved };
+  const events: SiegeEvent[] = moved ? [{ type: 'sound', name: 'march' }] : [];
+  // Trosswagen am Ziel: entkommen
+  if (u.kind === 'trosswagen' && distToCastle(u) === SIEGE_RADIUS && spawnTilesForSide(s, u.siege?.targetSide ?? 0).some((t) => t.q === u.q && t.r === u.r)) {
+    u.hp = 0;
+    if (u.siege) u.siege.escaped = true;
+    events.push({ type: 'fx', q: u.q, r: u.r, text: 'Entkommen!', tone: 'damage', subtext: 'Trosswagen' });
+    events.push({ type: 'log', text: 'Der Trosswagen ist entkommen – die Beute ist weg.' });
+    checkWaveEnd(s, events);
+  }
+  return { state: s, events, ok: moved || events.length > 0 };
 }
 
 export function applyEnemyAttack(state: SiegeState, plan: EnemyPlan): ActionResult {
@@ -1339,6 +1454,7 @@ export function applyEnemyAttack(state: SiegeState, plan: EnemyPlan): ActionResu
       events.push({ type: 'explosion', q: u.q, r: u.r });
       damageCastle(s, 8 + s.wave, events, 'Sprengladung!');
       u.hp = 0;
+      if (u.siege) u.siege.exploded = true;
       events.push({ type: 'log', text: 'Ein Mineur sprengt sich an der Burgmauer!' });
     } else if (u.kind === 'belagerungsturm') {
       damageCastle(s, 14 + s.wave, events, 'Belagerungsturm!');
@@ -1361,8 +1477,22 @@ export function applyEnemyAttack(state: SiegeState, plan: EnemyPlan): ActionResu
       events.push({ type: 'explosion', q: target.q, r: target.r });
       damageUnit(s, target.id, 999, u.id, events, 'Gesprengt!');
       u.hp = 0;
+      if (u.siege) u.siege.exploded = true;
     } else {
       resolveAttack(s, u.id, target.id, events);
+      // Suworow: zweiter Angriff
+      const again = s.units.find((x) => x.id === plan.unitId);
+      if (again && alive(again) && again.kind === 'suworow') {
+        const second = s.units
+          .filter((o) => alive(o) && o.owner === PLAYER && hexDistance(o, again) === 1)
+          .sort((a, b) => a.hp - b.hp)[0];
+        if (second) {
+          events.push({ type: 'fx', q: again.q, r: again.r, text: 'Zweiter Angriff!', tone: 'damage', subtext: 'Suworow' });
+          resolveAttack(s, again.id, second.id, events);
+        } else if (distToCastle(again) === 1) {
+          damageCastle(s, Math.round(unitStats(s, again).atk * 1.1), events, 'Suworow');
+        }
+      }
     }
   }
   const after = s.units.find((x) => x.id === plan.unitId);
@@ -1374,6 +1504,17 @@ export function applyEnemyAttack(state: SiegeState, plan: EnemyPlan): ActionResu
 /** Herzog ruft Verstärkung (vor seinem Zug). */
 export function enemyPreAction(state: SiegeState, unitId: string): ActionResult {
   const u0 = state.units.find((x) => x.id === unitId);
+  if (u0 && u0.kind === 'wundarzt' && alive(u0)) {
+    const s = cloneState(state);
+    const events: SiegeEvent[] = [];
+    for (const o of s.units) {
+      if (!alive(o) || o.owner !== ENEMY || hexDistance(o, u0) > 1 || o.hp >= o.maxHp) continue;
+      const amount = Math.min(o.id === u0.id ? 2 : 4, o.maxHp - o.hp);
+      o.hp += amount;
+      events.push({ type: 'fx', q: o.q, r: o.r, text: `+${amount} LP`, tone: 'heal', subtext: 'Wundarzt' });
+    }
+    return { state: s, events, ok: events.length > 0 };
+  }
   if (!u0 || u0.kind !== 'herzog' || !alive(u0)) return { state, events: [], ok: false };
   if (state.round - (u0.siege?.lastSummonRound ?? 0) < 2) return { state, events: [], ok: false };
   const s = cloneState(state);
@@ -1404,6 +1545,15 @@ export function finishEnemyPhase(state: SiegeState): ActionResult {
   const events: SiegeEvent[] = [];
   if (s.phase === 'gameover') return { state: s, events, ok: true };
   // aufräumen
+  s.units = s.units.filter(alive);
+  // Trosswagen, der zu lange unterwegs ist, verschwindet
+  for (const u of s.units) {
+    if (u.kind === 'trosswagen' && u.owner === ENEMY && s.round >= 7) {
+      u.hp = 0;
+      if (u.siege) u.siege.escaped = true;
+      events.push({ type: 'log', text: 'Der Trosswagen ist entkommen – die Beute ist weg.' });
+    }
+  }
   s.units = s.units.filter(alive);
   // Elite-Regeneration
   for (const u of s.units) {
@@ -1456,6 +1606,7 @@ function completeWave(s: SiegeState, events: SiegeEvent[]) {
   }
   const castleRepaired = Math.min(s.castle.maxHp - s.castle.hp, 5 + 2 * s.upgrades.lazarett);
   s.castle.hp += castleRepaired;
+  if (m.xpAfterWave) for (const u of s.units) if (isTroop(u)) giveXp(s, u.id, m.xpAfterWave, events);
   // Pioniere dürfen in der Pause wieder bauen
   for (const u of s.units) if (u.kind === 'schanze') u.hasAttacked = true;
   let freeRecruit = false;

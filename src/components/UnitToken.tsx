@@ -10,7 +10,7 @@ interface UnitSilhouetteProps {
 const SIEGE_KINDS = new Set<AnyUnitKind>([
   'nationalgarde', 'pionier', 'feldscher', 'husar', 'moerser', 'schanze',
   'fuesilier', 'jaeger', 'ulan', 'mineur', 'kuerassier', 'tambour', 'haubitze',
-  'belagerungsturm', 'herzog', 'riesenmoerser',
+  'belagerungsturm', 'herzog', 'riesenmoerser', 'ballon', 'emigrant', 'wundarzt', 'trosswagen', 'suworow',
 ]);
 
 export const UnitSilhouette: React.FC<UnitSilhouetteProps> = ({ kind }) => {
@@ -448,7 +448,9 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
             ? 'animate-hit-shake'
             : isNewlySpawned
               ? 'animate-unit-spawn'
-              : undefined
+              : unit.kind === 'ballon'
+                ? 'animate-gentle-bob'
+                : undefined
         }
         opacity={isDone ? 0.72 : 1}
       >
@@ -523,7 +525,8 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
         {isBoss && <BossCrown />}
         {unit.siege?.affix && <AffixBadge affix={unit.siege.affix} />}
 
-        {/* Level Star Badge (top-left of token) */}
+        {/* Level Star Badge (top-left of token) – nicht bei Gegnern der Burgverteidigung */}
+        {!(unit.siege && unit.owner === 1) && (
         <g transform="translate(-13, -14)">
           <circle
             r="7.4"
@@ -542,6 +545,7 @@ export const UnitToken: React.FC<UnitTokenProps> = ({
             {unit.level}
           </text>
         </g>
+        )}
 
         {/* Ready-to-act indicator dot (top-right) */}
         {canStillAct && (

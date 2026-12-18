@@ -147,6 +147,7 @@ export const SIEGE_RECRUITS: { kind: AnyUnitKind; tier: number }[] = [
   { kind: 'husar', tier: 1 },
   { kind: 'grenadier', tier: 2 },
   { kind: 'musketier', tier: 2 },
+  { kind: 'ballon', tier: 2 },
   { kind: 'kanone', tier: 3 },
   { kind: 'moerser', tier: 3 },
 ];
@@ -173,12 +174,16 @@ export const SIEGE_ENEMIES: Record<SiegeEnemyKind, SiegeEnemyConfig> = {
   tambour: { kind: 'tambour', budget: 2, reward: 3, minWave: 6, weight: 2 },
   kuerassier: { kind: 'kuerassier', budget: 3, reward: 3, minWave: 7, weight: 3 },
   haubitze: { kind: 'haubitze', budget: 3, reward: 3, minWave: 8, weight: 2 },
+  wundarzt: { kind: 'wundarzt', budget: 2, reward: 3, minWave: 9, weight: 2 },
+  emigrant: { kind: 'emigrant', budget: 2.5, reward: 3, minWave: 10, weight: 3 },
+  trosswagen: { kind: 'trosswagen', budget: 0, reward: 20, minWave: 99, weight: 0 },
   belagerungsturm: { kind: 'belagerungsturm', budget: 0, reward: 15, minWave: 5, weight: 0, boss: true },
+  suworow: { kind: 'suworow', budget: 0, reward: 25, minWave: 20, weight: 0, boss: true },
   herzog: { kind: 'herzog', budget: 0, reward: 20, minWave: 10, weight: 0, boss: true },
   riesenmoerser: { kind: 'riesenmoerser', budget: 0, reward: 20, minWave: 15, weight: 0, boss: true },
 };
 
-export const BOSS_CYCLE: SiegeEnemyKind[] = ['belagerungsturm', 'herzog', 'riesenmoerser'];
+export const BOSS_CYCLE: SiegeEnemyKind[] = ['belagerungsturm', 'herzog', 'riesenmoerser', 'suworow'];
 
 export const AFFIXES: SiegeAffix[] = ['gepanzert', 'rasend', 'flink', 'zaeh', 'regeneration'];
 
@@ -189,6 +194,8 @@ export const NO_COUNTER_KINDS = new Set<AnyUnitKind>([
   'haubitze',
   'riesenmoerser',
   'schanze',
+  'ballon',
+  'trosswagen',
 ]);
 /** Mindestentfernung für Steilfeuer. */
 export const MIN_RANGE: Partial<Record<AnyUnitKind, number>> = { moerser: 2, riesenmoerser: 2 };
@@ -226,6 +233,12 @@ export type ArtifactId =
   | 'marseillaise'
   | 'grandeBatterie'
   | 'staatsschatz'
+  | 'metermass'
+  | 'kalender'
+  | 'freiheitsbaum'
+  | 'bonnetRouge'
+  | 'ehrensaebel'
+  | 'freiwillige'
   // Sofort-Belohnungen (werden nicht gesammelt)
   | 'goldsack'
   | 'reparatur';
@@ -258,7 +271,12 @@ export type ArtifactIcon =
   | 'music'
   | 'tower'
   | 'gem'
-  | 'wallet';
+  | 'wallet'
+  | 'ruler'
+  | 'calendar'
+  | 'tree'
+  | 'medal'
+  | 'flame';
 
 export interface ArtifactConfig {
   id: ArtifactId;
@@ -366,7 +384,62 @@ export const ARTIFACTS: Record<ArtifactId, ArtifactConfig> = {
     icon: 'wheat',
   },
 
+  kalender: {
+    id: 'kalender',
+    name: 'Revolutionskalender',
+    rarity: 'gewoehnlich',
+    stackable: false,
+    effect: '+2 Gold zu Beginn jeder Runde während der Wellen.',
+    history: 'Ab 1793 galt ein neuer Kalender: Das Jahr 1 begann mit der Republik, eine Woche hatte 10 Tage, die Monate hießen z. B. „Thermidor“.',
+    icon: 'calendar',
+  },
+  freiheitsbaum: {
+    id: 'freiheitsbaum',
+    name: 'Freiheitsbaum',
+    rarity: 'gewoehnlich',
+    stackable: false,
+    effect: 'Truppen im Wald: +2 Verteidigung und +2 LP Heilung pro Runde.',
+    history: 'In vielen Dörfern pflanzten die Menschen „Freiheitsbäume“ als Zeichen der Revolution und tanzten um sie herum.',
+    icon: 'tree',
+  },
+  bonnetRouge: {
+    id: 'bonnetRouge',
+    name: 'Rote Jakobinermütze',
+    rarity: 'gewoehnlich',
+    stackable: false,
+    effect: 'Sansculotten: +3 Angriff, +4 LP und 1 Gold billiger.',
+    history: 'Die rote phrygische Mütze war das Erkennungszeichen der Sansculotten. Sie steht bis heute für die Freiheit.',
+    icon: 'flame',
+  },
+
   // ---------------- Selten ----------------
+  metermass: {
+    id: 'metermass',
+    name: 'Urmeter',
+    rarity: 'selten',
+    stackable: false,
+    effect: 'Kanonen, Mörser und Wachtürme +2 Schaden.',
+    history: 'Die Revolution führte das Meter und das Kilogramm ein. Endlich wurde überall gleich gemessen – auch beim Zielen.',
+    icon: 'ruler',
+  },
+  ehrensaebel: {
+    id: 'ehrensaebel',
+    name: 'Ehrensäbel',
+    rarity: 'selten',
+    stackable: false,
+    effect: 'Truppen ab Stufe 5: +3 Angriff und +2 Verteidigung.',
+    history: 'Besonders tapfere Soldaten erhielten einen Ehrensäbel. Später ersetzte Napoleon ihn durch die Ehrenlegion.',
+    icon: 'medal',
+  },
+  freiwillige: {
+    id: 'freiwillige',
+    name: 'Freiwillige von 1792',
+    rarity: 'selten',
+    stackable: false,
+    effect: 'Nach jeder Welle erhalten alle Truppen +4 EP.',
+    history: 'Als „das Vaterland in Gefahr“ war, meldeten sich 1792 zehntausende Freiwillige für die Armee.',
+    icon: 'users',
+  },
   sense: {
     id: 'sense',
     name: 'Bauernsense',
@@ -556,5 +629,21 @@ export const RARITY_STYLE: Record<ArtifactRarity, { label: string; color: string
 export const BOSS_INTRO: Partial<Record<SiegeEnemyKind, string>> = {
   belagerungsturm: 'Ein gewaltiger Belagerungsturm rollt heran! Haltet ihn auf, bevor er die Mauern erreicht.',
   herzog: 'Der Herzog von Braunschweig führt die Koalition persönlich an – und ruft ständig Verstärkung!',
+  suworow: 'Feldmarschall Suworow stürmt heran – er greift zweimal pro Runde an!',
   riesenmoerser: 'Ein Riesenmörser beschießt die Burg aus großer Entfernung. Stoßt schnell zu ihm vor!',
+};
+
+// ---------------------------------------------------------------------
+// Wellen-Ereignisse (sorgen für Abwechslung)
+// ---------------------------------------------------------------------
+export type WaveEventId = 'nebel' | 'sturm' | 'regen' | 'tross' | 'beute' | 'verstaerkung' | 'nacht';
+
+export const WAVE_EVENTS: Record<WaveEventId, { name: string; text: string; good: boolean }> = {
+  nebel: { name: 'Dichter Nebel', text: 'Man sieht nicht, wo die Feinde auftauchen.', good: false },
+  sturm: { name: 'Sturmangriff', text: 'Alle Gegner ziehen 1 Feld weiter.', good: false },
+  regen: { name: 'Regen', text: 'Nasses Pulver: Die Wachtürme feuern 1 Schuss weniger.', good: false },
+  tross: { name: 'Trosswagen!', text: 'Ein Wagen voller Gold will über die Karte entkommen. Erbeute ihn für viel Gold!', good: true },
+  beute: { name: 'Kriegsbeute', text: 'Besiegte Gegner bringen doppelt so viel Gold.', good: true },
+  verstaerkung: { name: 'Verstärkung', text: 'Eine zusätzliche Gruppe Füsiliere greift an.', good: false },
+  nacht: { name: 'Nachtangriff', text: 'Im Dunkeln haben die Wachtürme 1 Feld weniger Reichweite.', good: false },
 };

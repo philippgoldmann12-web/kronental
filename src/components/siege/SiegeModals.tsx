@@ -12,6 +12,7 @@ import {
   SIEGE_UPGRADES,
   SIEGE_UPGRADE_ORDER,
   SiegeDifficulty,
+  WAVE_EVENTS,
 } from '../../game/siege/siegeConfig';
 import { SiegeBest, SiegeState, rerollCost } from '../../game/siege/siegeEngine';
 import { MiniUnitBadge } from '../UnitToken';
@@ -193,8 +194,8 @@ export const GameOverModal: React.FC<{
 // ---------------------------------------------------------------------
 // Anleitung
 // ---------------------------------------------------------------------
-const ENEMY_LIST: SiegeEnemyKind[] = ['fuesilier', 'jaeger', 'ulan', 'mineur', 'tambour', 'kuerassier', 'haubitze', 'belagerungsturm', 'herzog', 'riesenmoerser'];
-const SPECIAL_TROOPS: AnyUnitKind[] = ['nationalgarde', 'pionier', 'feldscher', 'husar', 'moerser'];
+const ENEMY_LIST: SiegeEnemyKind[] = ['fuesilier', 'jaeger', 'ulan', 'mineur', 'tambour', 'kuerassier', 'haubitze', 'wundarzt', 'emigrant', 'trosswagen', 'belagerungsturm', 'herzog', 'riesenmoerser', 'suworow'];
+const SPECIAL_TROOPS: AnyUnitKind[] = ['nationalgarde', 'pionier', 'feldscher', 'husar', 'ballon', 'moerser'];
 
 export const SiegeHelpModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   if (!open) return null;
@@ -260,7 +261,7 @@ export const SiegeHelpModal: React.FC<{ open: boolean; onClose: () => void }> = 
                   <p className="font-bold text-[#2B231B]">
                     {UNIT_CONFIG[k].name}
                     <span className="font-medium text-[#7A6B56]">
-                      {SIEGE_ENEMIES[k].boss ? ' · Boss' : ` · ab Welle ${SIEGE_ENEMIES[k].minWave}`}
+                      {SIEGE_ENEMIES[k].boss ? ' · Boss' : k === 'trosswagen' ? ' · Ereignis' : ` · ab Welle ${SIEGE_ENEMIES[k].minWave}`}
                     </span>
                   </p>
                   <p>{UNIT_CONFIG[k].description}</p>
@@ -273,6 +274,15 @@ export const SiegeHelpModal: React.FC<{ open: boolean; onClose: () => void }> = 
             Elite-Gegner tragen ein Abzeichen: <strong>Gepanzert</strong> (+3 Abwehr), <strong>Rasend</strong> (+3 Angriff), <strong>Flink</strong> (+1 Zug),{' '}
             <strong>Zäh</strong> (+50 % LP) oder <strong>Regeneration</strong> (heilt jede Runde).
           </p>
+
+          <h3 className="mt-5 font-display text-lg font-bold text-[#2B231B]">Ereignisse</h3>
+          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {Object.entries(WAVE_EVENTS).map(([id, e]) => (
+              <p key={id} className="rounded-xl border border-[#E2D6BE] bg-white/70 px-3 py-1.5 text-xs text-[#4B3F31]">
+                <strong className={e.good ? 'text-[#2E6B4B]' : 'text-[#5B3E8C]'}>{e.name}:</strong> {e.text}
+              </p>
+            ))}
+          </div>
 
           <h3 className="mt-5 font-display text-lg font-bold text-[#2B231B]">Artefakte ({Object.values(ARTIFACTS).filter((a) => !a.instant).length})</h3>
           <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">

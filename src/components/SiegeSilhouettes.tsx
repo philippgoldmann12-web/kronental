@@ -89,6 +89,21 @@ export const SiegeSilhouette: React.FC<{ kind: SiegePlayerKind | SiegeEnemyKind 
           <circle cx="11.8" cy="-13.1" r="1.1" fill="#F8D264" />
         </g>
       );
+    case 'ballon':
+      return (
+        <g>
+          {/* Ballonhülle in Trikolore */}
+          <ellipse cx="0" cy="-4" rx="9" ry="9.6" fill="#FFF4DE" stroke="#2B231B" strokeWidth="0.9" />
+          <path d="M -3 -13.4 Q -6.4 -4 -3 5.2 L 3 5.2 Q 6.4 -4 3 -13.4 Z" fill="#FFFFFF" />
+          <path d="M -9 -4 Q -9 -12 -3 -13.4 Q -6.4 -4 -3 5.2 Q -8 2 -9 -4 Z" fill="#1F4E9A" />
+          <path d="M 9 -4 Q 9 -12 3 -13.4 Q 6.4 -4 3 5.2 Q 8 2 9 -4 Z" fill="#C0392B" />
+          <ellipse cx="0" cy="-4" rx="9" ry="9.6" fill="none" stroke="#2B231B" strokeWidth="0.9" />
+          {/* Seile und Korb */}
+          <path d="M -3 5 L -2.6 8.6 M 3 5 L 2.6 8.6" stroke="#E7BD7E" strokeWidth="0.8" />
+          <rect x="-3.4" y="8.4" width="6.8" height="3.6" rx="0.8" fill="#A8743F" stroke="#4B2E14" strokeWidth="0.7" />
+          <circle cx="5.6" cy="-9" r="1.4" fill="#FFFFFF" opacity="0.7" />
+        </g>
+      );
     case 'schanze':
       return (
         <g>
@@ -236,6 +251,62 @@ export const SiegeSilhouette: React.FC<{ kind: SiegePlayerKind | SiegeEnemyKind 
           <path d="M -2.4 -2.6 L -2.4 -6.4 L -0.8 -4.6 L 0.8 -7.2 L 2.4 -4.6 L 4 -6.4 L 4 -2.6 Z" fill="#F8D264" stroke="#7D520A" strokeWidth="0.5" />
           {/* Orden auf der Brust */}
           <path d="M 4 3 L 5.6 6.4 L 9.2 6.6 L 6.4 8.8 L 7.4 12 L 4 10.2 L 0.6 12 L 1.6 8.8 L -1.2 6.6 L 2.4 6.4 Z" fill="#F8D264" stroke="#7D520A" strokeWidth="0.5" />
+        </g>
+      );
+    case 'emigrant':
+      return (
+        <g>
+          {/* Säbel */}
+          <path d="M -10 10 Q -2 4 9 -11" stroke="#E6EAEE" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          <line x1="-11" y1="7.6" x2="-7.6" y2="11.6" stroke="#E0A526" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Dreispitz mit weißer Kokarde der Royalisten */}
+          <path d="M -10 1 Q -9 -7 -2 -9 Q 5 -7 6 1 Q -2 -3 -10 1 Z" fill="#2B231B" stroke="#FFF4DE" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M -9 0 Q -2 -3.6 5 0" stroke="#E0A526" strokeWidth="0.8" fill="none" />
+          <circle cx="-2" cy="-4.6" r="2.6" fill="#FFFFFF" stroke="#8E949B" strokeWidth="0.5" />
+          {/* Lilie (Zeichen der Bourbonen) */}
+          <path d="M 4 4 q -1.6 -3 0 -5.4 q 1.6 2.4 0 5.4 Z M 4 4 q -3 0 -3.6 -2.6 q 2.4 -0.4 3.6 2.6 Z M 4 4 q 3 0 3.6 -2.6 q -2.4 -0.4 -3.6 2.6 Z" fill="#F8D264" stroke="#7D520A" strokeWidth="0.5" />
+          <rect x="1.8" y="4" width="4.4" height="1.2" rx="0.4" fill="#F8D264" />
+        </g>
+      );
+    case 'wundarzt':
+      return (
+        <g>
+          {/* Säge und Tasche des Wundarztes */}
+          <path d="M -9 -2 L 9 -2 L 10 9 L -10 9 Z" fill="#5A3D1E" stroke="#FFF4DE" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M -4 -2 Q -4 -7 0 -7 Q 4 -7 4 -2" fill="none" stroke="#FFF4DE" strokeWidth="1.5" />
+          <rect x="-1.6" y="0.2" width="3.2" height="7.2" rx="0.6" fill="#FFF4DE" />
+          <rect x="-3.6" y="2.2" width="7.2" height="3.2" rx="0.6" fill="#FFF4DE" />
+          <path d="M 6 -12 L 12 -6 L 10.6 -4.6 L 4.6 -10.6 Z" fill="#DCE1E6" stroke="#2B231B" strokeWidth="0.6" />
+          <path d="M 5.4 -9.8 l 0.8 -0.8 M 6.8 -8.4 l 0.8 -0.8 M 8.2 -7 l 0.8 -0.8 M 9.6 -5.6 l 0.8 -0.8" stroke="#2B231B" strokeWidth="0.5" />
+        </g>
+      );
+    case 'trosswagen':
+      return (
+        <g>
+          {/* Planwagen mit Goldtruhe */}
+          <path d="M -11 3 L -11 -3 Q -11 -11 0 -11 Q 11 -11 11 -3 L 11 3 Z" fill="#F1E2C6" stroke="#5A3D1E" strokeWidth="0.9" />
+          <path d="M -6 -10 L -6 3 M 0 -11 L 0 3 M 6 -10 L 6 3" stroke="#C9A97A" strokeWidth="0.8" />
+          <rect x="-12" y="2" width="24" height="4" rx="1" fill="#8A5A2B" stroke="#4B2E14" strokeWidth="0.7" />
+          <circle cx="-7" cy="8" r="3.4" fill="#3B2C1C" stroke="#E7BD7E" strokeWidth="0.9" />
+          <circle cx="7" cy="8" r="3.4" fill="#3B2C1C" stroke="#E7BD7E" strokeWidth="0.9" />
+          {/* Münzen */}
+          <circle cx="-3" cy="-4" r="2.6" fill="#F6C84C" stroke="#7D520A" strokeWidth="0.6" />
+          <circle cx="2" cy="-5.4" r="2.6" fill="#F6C84C" stroke="#7D520A" strokeWidth="0.6" />
+          <circle cx="0" cy="-1.4" r="2.6" fill="#F8D264" stroke="#7D520A" strokeWidth="0.6" />
+        </g>
+      );
+    case 'suworow':
+      return (
+        <g>
+          {/* Degen erhoben */}
+          <line x1="-10" y1="10" x2="8" y2="-12" stroke="#E6EAEE" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M -9.4 6.4 L -5.6 10.4" stroke="#E0A526" strokeWidth="2" strokeLinecap="round" />
+          {/* Russischer Helm mit grünem Federbusch */}
+          <path d="M -8.6 4 Q -9.4 -7 0 -8.4 Q 9.4 -7 8.6 4 Z" fill="#2F6B3C" stroke="#E0A526" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M -8.6 4 L 8.6 4 L 7.6 6.4 L -7.6 6.4 Z" fill="#E0A526" />
+          <path d="M -4 -8 Q 0 -16 4 -8 Q 0 -10.4 -4 -8 Z" fill="#7EE08F" stroke="#1B5230" strokeWidth="0.5" />
+          {/* Doppeladler-Abzeichen */}
+          <path d="M -3.4 -2 Q 0 -5 3.4 -2 L 2 1.6 L 0 0.4 L -2 1.6 Z" fill="#F8D264" stroke="#7D520A" strokeWidth="0.5" />
         </g>
       );
     case 'riesenmoerser':

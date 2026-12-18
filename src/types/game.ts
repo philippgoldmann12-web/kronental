@@ -5,7 +5,7 @@ export type CityKind = 'hauptstadt' | 'handel' | 'schmiede' | 'festung' | 'kaser
 export type UnitKind = 'krieger' | 'schuetze' | 'ritter' | 'musketier' | 'reiter' | 'plaquedoctor' | 'schwereKavallerie' | 'katapult' | 'rammbock' | 'sansculotte' | 'grenadier' | 'tirailleur' | 'kanone';
 
 /** Zusätzliche Truppen nur für den Modus „Burgverteidigung“. */
-export type SiegePlayerKind = 'nationalgarde' | 'pionier' | 'feldscher' | 'husar' | 'moerser' | 'schanze';
+export type SiegePlayerKind = 'nationalgarde' | 'pionier' | 'feldscher' | 'husar' | 'moerser' | 'ballon' | 'schanze';
 /** Gegner im Modus „Burgverteidigung“ (Truppen der Koalition). */
 export type SiegeEnemyKind =
   | 'fuesilier'
@@ -17,7 +17,11 @@ export type SiegeEnemyKind =
   | 'haubitze'
   | 'belagerungsturm'
   | 'herzog'
-  | 'riesenmoerser';
+  | 'riesenmoerser'
+  | 'emigrant'
+  | 'wundarzt'
+  | 'trosswagen'
+  | 'suworow';
 /** Alle Truppenarten (Schlacht + Burgverteidigung). */
 export type AnyUnitKind = UnitKind | SiegePlayerKind | SiegeEnemyKind;
 
@@ -39,6 +43,12 @@ export interface SiegeUnitInfo {
   lastSummonRound?: number;
   /** Welle, in der die Truppe zuletzt gedrillt wurde. */
   trainedWave?: number;
+  /** Mineur hat sich selbst gesprengt (kein Abschuss durch den Spieler). */
+  exploded?: boolean;
+  /** Trosswagen ist entkommen. */
+  escaped?: boolean;
+  /** Trosswagen: Ziel-Himmelsrichtung. */
+  targetSide?: number;
 }
 
 export type FactionId = 0 | 1 | 2 | 3;

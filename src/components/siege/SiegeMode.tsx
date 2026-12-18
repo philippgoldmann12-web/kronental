@@ -17,7 +17,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { AnyUnitKind, FloatingFX, UpgradeStat } from '../../types/game';
+import type { AnyUnitKind, FloatingFX, Unit, UpgradeStat } from '../../types/game';
+import { useDelayedById, type KillStyle } from '../KillCinematics';
 import { hexDistance, hexKey } from '../../game/hexMath';
 import { UNIT_CONFIG } from '../../game/unitConfig';
 import { HISTORY_QUIZ_QUESTIONS, HistoryQuizQuestion } from '../../game/historyQuestions';
@@ -30,6 +31,7 @@ import {
   SIEGE_RADIUS,
   SiegeDifficulty,
   SiegeUpgradeId,
+  WAVE_EVENTS,
 } from '../../game/siege/siegeConfig';
 import {
   ActionResult,
@@ -80,7 +82,7 @@ import {
 import { BattleBoard } from '../BattleBoard';
 import { LevelUpChoiceModal } from '../LevelUpChoiceModal';
 import { HistoryQuizModal } from '../HistoryQuizModal';
-import { BoomFx, BuildTargets, CastleBar, FortressGlyph, ShotFx, ShotsLayer, SpawnWarnings, TowerRange } from './SiegeBoardLayers';
+import { BoomFx, BuildTargets, CastleBar, FortressGlyph, ShotFx, ShotsLayer, SiegeWeather, SpawnWarnings, TowerRange } from './SiegeBoardLayers';
 import { ArtifactShelf, PanelCard, RecruitPanel, UnitInfo, UpgradePanel, WavePreview } from './SiegePanels';
 import { ArtifactChoiceModal, GameOverModal, SiegeHelpModal, SiegeIntro } from './SiegeModals';
 
@@ -133,6 +135,8 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
   const usedQuizIds = useRef<Set<string>>(new Set());
   const [gameOver, setGameOver] = useState<{ isNew: boolean; best: SiegeBest } | null>(null);
   const [tab, setTab] = useState<Tab>('ausbau');
+  /** Belohnung/Niederlage erst nach dem Kino-Effekt zeigen. */
+  const [modalReady, setModalReady] = useState(false);
   const idRef = useRef(1);
   const mounted = useRef(true);
   useEffect(() => {
@@ -168,8 +172,10 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
             setFloatingFX((prev) => [...prev, { id, q: ev.q, r: ev.r, text: ev.text, tone: ev.tone, subtext: ev.subtext }]);
             window.setTimeout(() => setFloatingFX((prev) => prev.filter((f) => f.id !== id)), 1500);
           };
-          if (n === 0) add();
-          else window.setTimeout(add, n * 260);
+          // Beute-Anzeige erst nach dem Abschuss-Effekt
+          const extra = ev.tone === 'capture' && ev.subtext?.includes('besiegt') ? 1050 : 0;
+          if (n === 0 && !extra) add();
+          else window.setTimeout(add, n * 260 + extra);
           break;
         }
         case 'shot': {
@@ -230,6 +236,39 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
     },
     [commit, playEvents, showToast]
   );
+
+  useEffect(() => {
+    const phase = game?.phase;
+    setModalReady(false);
+    if (phase !== 'reward' && phase !== 'gameover') return;
+    if (phase === 'gameover') {
+      // Die Burg fällt: Explosionen
+      const ev: SiegeEvent[] = [
+        { type: 'explosion', q: CASTLE_Q, r: CASTLE_R },
+        { type: 'castleHit', amount: 0 },
+      ];
+      playEvents(ev);
+      window.setTimeout(() => playEvents([{ type: 'explosion', q: CASTLE_Q + 1, r: CASTLE_R - 1 }, { type: 'castleHit', amount: 0 }]), 350);
+      window.setTimeout(() => playEvents([{ type: 'explosion', q: CASTLE_Q - 1, r: CASTLE_R }, { type: 'castleHit', amount: 0 }]), 700);
+    }
+    const t = window.setTimeout(() => setModalReady(true), phase === 'reward' ? 2300 : 1900);
+    return () => window.clearTimeout(t);
+  }, [game?.phase, playEvents]);
+
+  /** Wie dramatisch wird ein Abschuss gezeigt? */
+  const killStyle = useCallback((dead: Unit, remaining: Unit[]): KillStyle | null => {
+    const g = gameRef.current;
+    if (dead.owner === 1) {
+      if (dead.siege?.exploded || dead.siege?.escaped) return null;
+      const name = UNIT_CONFIG[dead.kind].name;
+      if (dead.siege?.boss) return { tier: 'epic', title: 'BOSS BESIEGT!', subtitle: name };
+      if (dead.kind === 'trosswagen') return { tier: 'epic', title: 'BEUTE!', subtitle: 'Trosswagen erobert' };
+      const left = remaining.filter((u) => u.owner === 1).length;
+      if (left === 0 && g && g.pending.length === 0) return { tier: 'epic', title: 'SIEG!', subtitle: `Welle ${g.wave} abgewehrt` };
+      return { tier: 'big' };
+    }
+    return { tier: 'small' };
+  }, []);
 
   // ------------------------------------------------------------------
   // Spielstand, Rekorde
@@ -331,6 +370,8 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
     return game.units.find((u) => u.hp > 0 && u.owner === 0 && (u.pendingUpgrades ?? 0) > 0) ?? null;
   }, [game, busy]);
 
+  const shownLevelUpUnit = useDelayedById(levelUpUnit);
+
   // ------------------------------------------------------------------
   // Gegnerzug
   // ------------------------------------------------------------------
@@ -402,10 +443,11 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
     setCastleSelected(false);
     if (act(startWave(s))) {
       const boss = s.plan.boss;
+      const ev = s.plan.event ? WAVE_EVENTS[s.plan.event] : null;
       setBanner({
         id: idRef.current++,
         title: `Welle ${s.wave}`,
-        sub: boss ? `BOSS: ${UNIT_CONFIG[boss].name}` : 'Die Koalition greift an!',
+        sub: boss ? `BOSS: ${UNIT_CONFIG[boss].name}` : ev ? `Ereignis: ${ev.name}` : 'Die Koalition greift an!',
         boss: Boolean(boss),
       });
       setTab('truppen');
@@ -564,6 +606,7 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
   );
   const overlay = (hexSize: number) => (
     <>
+      <SiegeWeather hexSize={hexSize} event={s.plan.event} active={s.phase === 'player' || s.phase === 'enemy'} />
       <CastleBar hexSize={hexSize} hp={s.castle.hp} maxHp={s.castle.maxHp} />
       <ShotsLayer hexSize={hexSize} shots={shots} booms={booms} />
     </>
@@ -682,6 +725,7 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
               overlay={overlay}
               smoothMove
               ariaLabel="Burgverteidigung Spielfeld"
+              killStyle={killStyle}
             />
             {busy && (
               <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#7F2316]/90 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
@@ -892,15 +936,15 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
       </main>
 
       {/* Fenster */}
-      {levelUpUnit && (
+      {shownLevelUpUnit && (
         <LevelUpChoiceModal
-          unit={levelUpUnit}
+          unit={shownLevelUpUnit}
           tiles={s.tiles}
-          statsOverride={{ atk: unitStats(s, levelUpUnit).atk, def: unitStats(s, levelUpUnit).def }}
-          onChoose={(stat: UpgradeStat) => commit(chooseUpgradeStat(gameRef.current!, levelUpUnit.id, stat))}
+          statsOverride={{ atk: unitStats(s, shownLevelUpUnit).atk, def: unitStats(s, shownLevelUpUnit).def }}
+          onChoose={(stat: UpgradeStat) => commit(chooseUpgradeStat(gameRef.current!, shownLevelUpUnit.id, stat))}
         />
       )}
-      {s.phase === 'reward' && !busy && (
+      {s.phase === 'reward' && !busy && modalReady && (
         <ArtifactChoiceModal
           s={s}
           onChoose={(id: ArtifactId) => {
@@ -913,7 +957,7 @@ export const SiegeMode: React.FC<SiegeModeProps> = ({ soundEnabled, onToggleSoun
           onReroll={() => act(rerollOffer(s))}
         />
       )}
-      {s.phase === 'gameover' && gameOver && !busy && (
+      {s.phase === 'gameover' && gameOver && !busy && modalReady && (
         <GameOverModal
           s={s}
           isNewRecord={gameOver.isNew}

@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import {
   Anvil,
+  CalendarDays,
+  Flame,
+  Medal,
+  Ruler,
+  TreeDeciduous,
   Banknote,
   Bomb,
   BrickWall,
@@ -45,6 +50,7 @@ import {
   SIEGE_UPGRADES,
   SIEGE_UPGRADE_ORDER,
   SiegeUpgradeId,
+  WAVE_EVENTS,
 } from '../../game/siege/siegeConfig';
 import {
   SIDE_NAMES,
@@ -95,6 +101,11 @@ const ICONS: Record<ArtifactIconId, typeof Flag> = {
   tower: TowerControl,
   gem: Gem,
   wallet: Wallet,
+  ruler: Ruler,
+  calendar: CalendarDays,
+  tree: TreeDeciduous,
+  medal: Medal,
+  flame: Flame,
 };
 
 export const ArtifactGlyph: React.FC<{ id: ArtifactId; size?: number; className?: string }> = ({ id, size = 20, className }) => {
@@ -163,6 +174,16 @@ export const WavePreview: React.FC<{ s: SiegeState }> = ({ s }) => {
           <p className="text-[11px] font-extrabold tracking-wider text-[#B0262E] uppercase">⚔ Bosswelle</p>
           <p className="font-display text-sm font-bold text-[#2B231B]">{UNIT_CONFIG[s.plan.boss].name}</p>
           <p className="text-xs leading-snug text-[#5C4E3D]">{BOSS_INTRO[s.plan.boss]}</p>
+        </div>
+      )}
+      {s.plan.event && (
+        <div
+          className={`mb-2 rounded-xl border-2 p-2.5 ${WAVE_EVENTS[s.plan.event].good ? 'border-[#2E6B4B] bg-[#E3F2E8]' : 'border-[#5B3E8C] bg-[#EFE8F8]'}`}
+        >
+          <p className={`text-[11px] font-extrabold tracking-wider uppercase ${WAVE_EVENTS[s.plan.event].good ? 'text-[#2E6B4B]' : 'text-[#5B3E8C]'}`}>
+            Ereignis: {WAVE_EVENTS[s.plan.event].name}
+          </p>
+          <p className="text-xs leading-snug text-[#3E3226]">{WAVE_EVENTS[s.plan.event].text}</p>
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SiegeMode } from './components/siege/SiegeMode';
+import { useDelayedById } from './components/KillCinematics';
 import {
   BookOpen,
   Bot,
@@ -433,6 +434,9 @@ export default function App() {
     },
     [units, pushFX, pushLog, round]
   );
+
+  // Erst kurz den Abschuss zeigen, dann das Auswahlfenster
+  const shownLevelUpUnit = useDelayedById(levelUpUnit);
 
   const reachableHexes = useMemo(() => {
     if (
@@ -1995,6 +1999,15 @@ export default function App() {
               newlySpawnedUnitId={newlySpawnedUnitId}
               tutorialBeaconHex={tutorialBeaconHex}
               tutorialBeaconLabel={tutorialBeaconLabel}
+              killStyle={(dead) => {
+                // Großer Effekt nur, wenn ein Mensch gerade einen Gegner besiegt
+                if (activeFaction.controller === 'human' && dead.owner !== activeFaction.id) {
+                  return dead.level >= 5
+                    ? { tier: 'epic', title: 'HELD BESIEGT!', subtitle: `${UNIT_CONFIG[dead.kind].name} · Stufe ${dead.level}` }
+                    : { tier: 'big' };
+                }
+                return { tier: 'small' };
+              }}
             />
           </div>
 
@@ -2058,11 +2071,11 @@ export default function App() {
       />
 
       {/* Stufenaufstieg: Bonus wählen */}
-      {levelUpUnit && (
+      {shownLevelUpUnit && (
         <LevelUpChoiceModal
-          unit={levelUpUnit}
+          unit={shownLevelUpUnit}
           tiles={tiles}
-          onChoose={(stat) => handleChooseUpgrade(levelUpUnit.id, stat)}
+          onChoose={(stat) => handleChooseUpgrade(shownLevelUpUnit.id, stat)}
         />
       )}
 

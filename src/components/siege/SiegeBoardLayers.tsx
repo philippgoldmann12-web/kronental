@@ -1,6 +1,6 @@
 import React from 'react';
 import { axialToPixel, hexPolygonPoints } from '../../game/hexMath';
-import { CASTLE_Q, CASTLE_R } from '../../game/siege/siegeConfig';
+import { CASTLE_Q, CASTLE_R, SIEGE_RADIUS, WaveEventId } from '../../game/siege/siegeConfig';
 import { SIDE_NAMES } from '../../game/siege/siegeEngine';
 
 /* Zeichnungen auf dem Spielfeld der Burgverteidigung (in Spielfeld-Koordinaten). */
@@ -109,9 +109,9 @@ export const CastleBar: React.FC<{ hexSize: number; hp: number; maxHp: number }>
   return (
     <g transform={`translate(${x}, ${y})`} pointerEvents="none">
       {/* Lebensbalken der Burg */}
-        <g transform={`translate(0, ${-hexSize * 1.16})`}>
-          <rect x={-hexSize * 0.95} y="-6" width={hexSize * 1.9} height="12" rx="6" fill="#231B12" stroke="#FFF4DC" strokeWidth="1.2" />
-          <rect x={-hexSize * 0.95 + 2} y="-4" width={Math.max(3, (hexSize * 1.9 - 4) * ratio)} height="8" rx="4" fill={hpColor} />
+        <g transform={`translate(0, ${hexSize * 0.66})`}>
+          <rect x={-hexSize * 0.8} y="-6" width={hexSize * 1.6} height="12" rx="6" fill="#231B12" stroke="#FFF4DC" strokeWidth="1.2" />
+          <rect x={-hexSize * 0.8 + 2} y="-4" width={Math.max(3, (hexSize * 1.6 - 4) * ratio)} height="8" rx="4" fill={hpColor} />
           <text x="0" y="3.4" textAnchor="middle" fontSize="9" fontWeight="900" fill="#FFFFFF" stroke="#231B12" strokeWidth="2.4" paintOrder="stroke">
             {hp} / {maxHp}
           </text>
@@ -273,3 +273,103 @@ export const BuildTargets: React.FC<{ hexSize: number; keys: { q: number; r: num
     })}
   </g>
 );
+
+/** Wetter und Tageszeit (Nacht, Nebel, Regen) plus ziehende Wolkenschatten. */
+export const SiegeWeather: React.FC<{ hexSize: number; event: WaveEventId | null | undefined; active: boolean }> = ({ hexSize, event, active }) => {
+  const W = hexSize * Math.sqrt(3) * (SIEGE_RADIUS + 1.6);
+  const H = hexSize * 1.5 * (SIEGE_RADIUS + 1.6);
+  const c = axialToPixel(CASTLE_Q, CASTLE_R, hexSize);
+  // Umriss der Karte (großes Sechseck), damit Wetter nicht über den Rand ragt
+  const k = (SIEGE_RADIUS + 0.55) / SIEGE_RADIUS;
+  const outline = [
+    [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1],
+  ]
+    .map(([dq, dr]) => {
+      const p = axialToPixel(dq * SIEGE_RADIUS, dr * SIEGE_RADIUS, hexSize);
+      return `${(p.x * k).toFixed(1)},${(p.y * k).toFixed(1)}`;
+    })
+    .join(' ');
+  return (
+    <g pointerEvents="none" clipPath="url(#siege-map-clip)">
+      <defs>
+        <clipPath id="siege-map-clip">
+          <polygon points={outline} />
+        </clipPath>
+        <radialGradient id="siege-night" cx={c.x} cy={c.y} r={hexSize * 4.6} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#0B1530" stopOpacity="0.08" />
+          <stop offset="0.3" stopColor="#0B1530" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#0B1530" stopOpacity="0.62" />
+        </radialGradient>
+        <radialGradient id="siege-cloud">
+          <stop offset="0" stopColor="#1E140A" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#1E140A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="siege-fog">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="siege-torch">
+          <stop offset="0" stopColor="#FFB347" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#FFB347" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Wolkenschatten ziehen langsam über das Tal */}
+      <g className="siege-cloud-drift">
+        <ellipse cx={-W * 0.4} cy={-H * 0.3} rx={hexSize * 4} ry={hexSize * 2.2} fill="url(#siege-cloud)" />
+        <ellipse cx={W * 0.2} cy={H * 0.35} rx={hexSize * 3.2} ry={hexSize * 1.8} fill="url(#siege-cloud)" />
+      </g>
+
+      {active && event === 'nacht' && (
+        <>
+          <rect x={-W} y={-H} width={W * 2} height={H * 2} fill="url(#siege-night)" />
+          <circle cx={c.x} cy={c.y} r={hexSize * 2.2} fill="url(#siege-torch)" className="siege-torch" />
+          {Array.from({ length: 14 }, (_, i) => (
+            <circle key={i} cx={((i * 97) % 200) / 100 * W - W} cy={-H + ((i * 53) % 40) / 100 * H} r={i % 3 === 0 ? 1.6 : 1} fill="#FFF8D6" className="siege-twinkle" style={{ animationDelay: `${(i % 5) * 0.4}s` }} />
+          ))}
+        </>
+      )}
+
+      {active && event === 'nebel' && (
+        <g>
+          {[
+            [-0.75, -0.5, 1.3],
+            [0.7, -0.6, 1.1],
+            [-0.85, 0.45, 1.2],
+            [0.8, 0.5, 1.4],
+            [0, -0.85, 1],
+            [0, 0.85, 1.1],
+          ].map(([fx, fy, sc], i) => (
+            <g key={i} className="siege-fog-drift" style={{ animationDelay: `${i * -2.3}s` }}>
+              <ellipse cx={fx * W} cy={fy * H} rx={hexSize * 4.2 * sc} ry={hexSize * 2.2 * sc} fill="url(#siege-fog)" />
+            </g>
+          ))}
+        </g>
+      )}
+
+      {active && event === 'regen' && (
+        <g>
+          <rect x={-W} y={-H} width={W * 2} height={H * 2} fill="#2B3A4A" opacity="0.14" />
+          {Array.from({ length: 70 }, (_, i) => {
+            const x = (((i * 137) % 1000) / 1000) * W * 2 - W;
+            const y = (((i * 311) % 1000) / 1000) * H * 2 - H;
+            return (
+              <line
+                key={i}
+                x1={x}
+                y1={y}
+                x2={x - 4}
+                y2={y + 12}
+                stroke="#D6E6F2"
+                strokeWidth="1"
+                opacity="0.55"
+                className="siege-rain"
+                style={{ animationDelay: `${((i * 71) % 100) / 100}s` }}
+              />
+            );
+          })}
+        </g>
+      )}
+    </g>
+  );
+};

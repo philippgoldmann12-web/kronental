@@ -27,6 +27,7 @@ import {
   tileVariant,
 } from './TerrainGlyph';
 import { UnitDefs, UnitToken } from './UnitToken';
+import { KillStyleFn, useKillCinematics } from './KillCinematics';
 
 interface BattleBoardProps {
   radius: number;
@@ -57,6 +58,8 @@ interface BattleBoardProps {
   smoothMove?: boolean;
   /** Barrierefreie Beschriftung des Spielfelds. */
   ariaLabel?: string;
+  /** Wie dramatisch soll ein Abschuss dargestellt werden? */
+  killStyle?: KillStyleFn;
 }
 
 export const BattleBoard: React.FC<BattleBoardProps> = ({
@@ -82,6 +85,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
   overlay,
   smoothMove = false,
   ariaLabel = 'Kronental Schlachtfeld',
+  killStyle,
 }) => {
   const hexSize = radius <= 2 ? 54 : radius <= 4 ? 38 : 28;
   const tileDepth = radius <= 2 ? 7 : 5;
@@ -123,6 +127,13 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
       viewBox: `${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`,
     };
   }, [tileList, hexSize]);
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const defaultKillStyle = useMemo<KillStyleFn>(
+    () => (dead) => ({ tier: dead.owner !== activeFactionId ? 'big' : 'small' }),
+    [activeFactionId]
+  );
+  const kills = useKillCinematics({ units, hexSize, svgRef, killStyle: killStyle ?? defaultKillStyle });
 
   /** Zuletzt benutztes Eingabegerät ('mouse', 'touch' oder 'pen'). */
   const lastPointerTypeRef = useRef<string>('mouse');
@@ -209,6 +220,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
   return (
     <div className="relative flex h-full w-full items-center justify-center select-none">
       <svg
+        ref={svgRef}
         viewBox={viewBoxBounds.viewBox}
         className="h-full max-h-[74vh] w-full max-w-[960px] overflow-visible drop-shadow-[0_14px_30px_rgba(68,52,30,0.14)]"
         role="img"
@@ -465,6 +477,8 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
             />
           );
         })}
+
+        {kills.svgLayer}
 
         {overlay?.(hexSize)}
 
@@ -754,6 +768,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({
           );
         })}
       </svg>
+      {kills.htmlOverlay}
     </div>
   );
 };
